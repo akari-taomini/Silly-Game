@@ -1,9 +1,0 @@
-{
-  "passed": 3,
-  "tests": [
-    "Spider stock is outside and before the horizontally scrolling tableau",
-    "Spider stack sizing tracks every card after a stock deal",
-    "Spider restart keeps its timer attached to the new game"
-  ],
-  "scope": "Node VM + DOM stubs; no browser visual or live SillyTavern/API verification"
-}

@@ -194,7 +194,7 @@
     const EXTENSION_SETTINGS_KEY = 'silly-game';
     const DEFAULT_EXTENSION_FOLDER = 'st-game-center';
     const LOADED_SCRIPT_URL = document.currentScript?.src || '';
-    const CURRENT_VERSION = '2.3.0';
+    const CURRENT_VERSION = '2.3.4';
     const DEFAULT_EXTENSION_SETTINGS = Object.freeze({
         launcherEnabled: true,
         checkOnStartup: true,
@@ -1945,7 +1945,10 @@
     }
 
     function cleanupGame() {
-        if (typeof state.cleanup === 'function') state.cleanup();
+        if (typeof state.cleanup === 'function') {
+            persistCurrentGame();
+            state.cleanup();
+        }
         state.cleanup = null;
         if (state.characterCompanionTimer) { clearInterval(state.characterCompanionTimer); state.characterCompanionTimer = null; }
         if (state.doudizhuTimer) { clearTimeout(state.doudizhuTimer); state.doudizhuTimer = null; }
@@ -2199,6 +2202,8 @@
             starPop: starPopSave, waterSort: () => waterSave(state.waterSort),
             linkMatch: () => linkSave(state.linkMatch), match3: () => match3Save(state.match3),
             shikaku: () => shikakuSave(state.shikaku), farm: farmSave,
+            sokoban: saveSokoban, gomoku: saveGomoku, spider: saveSpider,
+            cake: saveCakeProgress,
         };
         const field = state.currentGame === '2048' ? 'game2048' : state.currentGame;
         try { if (state[field] && saves[state.currentGame]) saves[state.currentGame](); }
@@ -2386,9 +2391,9 @@
     }
 
     function renderHome() {
+        cleanupGame();
         state.lastGame = null;
         state.currentGame = null;
-        cleanupGame();
         const root = ensureRoot();
         root.innerHTML = '';
 
@@ -2691,7 +2696,7 @@
         const ids=new Set(move.indices); if(move.indices.some(i=>!Number.isInteger(i)||i<0||i>=g.hands[p].length)) return false;
         if(move.indices.length && move.indices.some(i=>!ids.has(i))) return false;
         const cards=move.indices.map(i=>g.hands[p][i]); const type=ddzType(cards); if(!ddzCanBeat(type,g.lastMove?.type||null)) return false;
-        g.hands[p]=g.hands[p].filter((_,i)=>!ids.has(i)); g.hands[p]=ddzSortCards(g.hands[p]); g.lastMove={player:p,cards,type};g.passes=0;g.current=(p+1)%3;g.message=`${ddzPlayerName(g,p)} 出牌：${cards.map(ddzCardLabel).join(' ')}`; if(!g.hands[p].length){g.over=true;g.winner=p;recordGameWin('doudizhu');}
+        g.hands[p]=g.hands[p].filter((_,i)=>!ids.has(i)); g.hands[p]=ddzSortCards(g.hands[p]); g.lastMove={player:p,cards,type};g.passes=0;g.current=(p+1)%3;g.message=`${ddzPlayerName(g,p)} 出牌：${cards.map(ddzCardLabel).join(' ')}`; if(!g.hands[p].length){g.over=true;g.winner=p;if((p===g.landlord)===(g.landlord===0))recordGameWin('doudizhu');}
         return true;
     }
     function ddzPlayerName(g,p){if(p===0)return getPlayerProfile().name;return resolveCharacterCompanionForPlayer(g,p)?.name||`AI ${p}`;}
@@ -4056,6 +4061,31 @@
 
 
     const CAKE_STORAGE_KEY = 'silly-game:cake:v1';
+    const CAKE_PROGRESS_KEY = 'silly-game:cake:progress:v1';
+
+    function saveCakeProgress() {
+        const g = state.cake;
+        if (!g || !g.layers.length) return;
+        // Runtime nodes and RAF handles cannot be serialized.
+        const layer = ({ width, left, bottom }) => ({ width, left, bottom });
+        try {
+            gameStorage.setItem(CAKE_PROGRESS_KEY, JSON.stringify({
+                layers: g.layers.map(layer), current: g.current ? layer(g.current) : null,
+                direction: g.direction, speed: g.speed, score: g.score,
+                over: g.over, areaWidth: g.areaWidth,
+            }));
+        } catch { /* ignore */ }
+    }
+
+    function loadCakeProgress() {
+        try {
+            const g = JSON.parse(gameStorage.getItem(CAKE_PROGRESS_KEY) || 'null');
+            const validLayer = l => l && Number.isFinite(l.width) && l.width > 0 && Number.isFinite(l.left) && Number.isFinite(l.bottom);
+            if (!g || !Array.isArray(g.layers) || !g.layers.length || !g.layers.every(validLayer)
+                || (!g.over && !validLayer(g.current)) || !Number.isFinite(g.speed) || !Number.isFinite(g.score)) return null;
+            return { ...g, direction: g.direction === -1 ? -1 : 1, running: !g.over, raf: 0, lastTime: 0, cameraY: 0 };
+        } catch { return null; }
+    }
 
     function cakeLoad() {
         try {
@@ -4076,7 +4106,7 @@
 
     function renderCake(body) {
         const savedBest = cakeLoad();
-        const previous = state.cake;
+        const previous = state.cake || loadCakeProgress();
         const game = previous || {
             layers: [],
             current: null,
@@ -4208,6 +4238,7 @@
             spawnLayer();
             game.lastTime = performance.now();
             updateCamera();
+            saveCakeProgress();
         }
 
         function spawnLayer() {
@@ -4218,6 +4249,7 @@
             const node = layerNode(width, left, bottom, true, game.layers.length);
             game.current = { width, left, bottom, node };
             updateCamera();
+            saveCakeProgress();
         }
 
         function finish() {
@@ -4230,6 +4262,7 @@
                 bestScore: Math.max(savedBest.bestScore, game.score),
             };
             cakeSave(record);
+            saveCakeProgress();
             overlayText.innerHTML = `<strong>蛋糕倒塌了</strong><span>你叠了 ${height} 层 · ${game.score} 分</span>`;
             overlay.hidden = false;
             updateStatus();
@@ -4339,6 +4372,7 @@
         }
         if (!game.over) game.raf = requestAnimationFrame(step);
         state.cleanup = () => {
+            saveCakeProgress();
             game.running = false;
             cancelAnimationFrame(game.raf);
             document.removeEventListener('keydown', onKey, true);
@@ -4606,6 +4640,7 @@
             });
             btn.dataset.difficulty = id;
             btn.addEventListener('click', () => {
+                cancelLongPress();
                 clearMinesSave();
                 state.mines = createMinesweeper(id);
                 mineZoom = window.innerWidth <= 640 ? 1.25 : 1;
@@ -4626,6 +4661,7 @@
         resetBtn.innerHTML = '<i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>重新开始</span>';
 
         resetBtn.addEventListener('click', () => {
+            cancelLongPress();
             clearMinesSave();
             state.mines = createMinesweeper(state.mines.difficulty);
             mineZoom = window.innerWidth <= 640 ? 1.25 : 1;
@@ -4736,42 +4772,55 @@
         }, 1000);
 
         let longPressTimer = null;
-        let longPressActive = false;
-        let suppressNextTouchClick = false;
+        let touchGesture = null;
+        let suppressedClick = null;
         let lastTouchAt = 0;
+
+        const cancelLongPress = () => {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+            touchGesture = null;
+        };
 
         const onPointerDown = event => {
             const cell = event.target.closest?.('.mine-cell');
             if (!cell || !board.contains(cell)) return;
-            if (event.pointerType !== 'touch') return;
+            if (event.pointerType !== 'touch' || event.isPrimary === false) return;
+            cancelLongPress();
+            suppressedClick = null;
             lastTouchAt = Date.now();
-            longPressActive = false;
-            clearTimeout(longPressTimer);
+            const gesture = { id: event.pointerId, index: Number(cell.dataset.index), x: event.clientX, y: event.clientY, marked: false };
+            touchGesture = gesture;
             longPressTimer = window.setTimeout(() => {
                 const current = state.mines;
-                if (!current || current.gameOver || current.won) return;
-                longPressActive = true;
-                suppressNextTouchClick = true;
-                minesToggleFlag(Number(cell.dataset.index));
+                if (touchGesture !== gesture || !current || current.gameOver || current.won || current.cells[gesture.index].open) return;
+                gesture.marked = true;
+                lastTouchAt = Date.now();
+                suppressedClick = { index: gesture.index, until: Date.now() + 1100 };
+                minesToggleFlag(gesture.index);
                 saveMines();
                 draw();
             }, 450);
         };
 
+        const onPointerMove = event => {
+            if (!touchGesture || event.pointerId !== touchGesture.id) return;
+            if (Math.hypot(event.clientX - touchGesture.x, event.clientY - touchGesture.y) > 10) cancelLongPress();
+        };
+
         const onPointerUp = event => {
-            if (event.pointerType !== 'touch') return;
-            clearTimeout(longPressTimer);
-            if (longPressActive) {
+            if (!touchGesture || event.pointerId !== touchGesture.id) return;
+            lastTouchAt = Date.now();
+            if (touchGesture.marked) {
+                suppressedClick.until = Date.now() + 1100;
                 event.preventDefault();
                 event.stopPropagation();
             }
-            longPressActive = false;
+            cancelLongPress();
         };
 
         const onPointerCancel = event => {
-            if (event.pointerType !== 'touch') return;
-            clearTimeout(longPressTimer);
-            longPressActive = false;
+            if (event.pointerId === touchGesture?.id) cancelLongPress();
         };
 
         const onContext = event => {
@@ -4780,7 +4829,7 @@
             event.preventDefault();
             event.stopPropagation();
             // 手机长按已经由 pointer timer 处理，避免第二次切换。
-            if (Date.now() - lastTouchAt < 900) return;
+            if (touchGesture || Date.now() - lastTouchAt < 900) return;
             minesToggleFlag(Number(cellElement.dataset.index));
             saveMines();
             draw();
@@ -4789,8 +4838,8 @@
         const onCellClick = event => {
             const cellElement = event.target.closest?.('.mine-cell');
             if (!cellElement || !board.contains(cellElement)) return;
-            if (suppressNextTouchClick && Date.now() - lastTouchAt < 1100) {
-                suppressNextTouchClick = false;
+            if (suppressedClick?.index === Number(cellElement.dataset.index) && Date.now() < suppressedClick.until) {
+                suppressedClick = null;
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -4810,8 +4859,10 @@
         };
 
         board.addEventListener('pointerdown', onPointerDown);
-        board.addEventListener('pointerup', onPointerUp);
-        board.addEventListener('pointercancel', onPointerCancel);
+        board.addEventListener('pointermove', onPointerMove);
+        board.addEventListener('pointerleave', cancelLongPress);
+        document.addEventListener('pointerup', onPointerUp);
+        document.addEventListener('pointercancel', onPointerCancel);
         board.addEventListener('contextmenu', onContext);
         board.addEventListener('click', onCellClick);
 
@@ -4832,11 +4883,13 @@
 
         state.cleanup = () => {
             saveMines();
-            clearTimeout(longPressTimer);
+            cancelLongPress();
             window.clearInterval(tick);
             board.removeEventListener('pointerdown', onPointerDown);
-            board.removeEventListener('pointerup', onPointerUp);
-            board.removeEventListener('pointercancel', onPointerCancel);
+            board.removeEventListener('pointermove', onPointerMove);
+            board.removeEventListener('pointerleave', cancelLongPress);
+            document.removeEventListener('pointerup', onPointerUp);
+            document.removeEventListener('pointercancel', onPointerCancel);
             board.removeEventListener('contextmenu', onContext);
             board.removeEventListener('click', onCellClick);
             document.removeEventListener('keydown', onKey, true);
@@ -4866,8 +4919,17 @@
 
         function draw() {
             const s = state.mines;
-            board.innerHTML = '';
+            // Keep cells mounted during a gesture: replacing the pressed button
+            // loses focus/scroll anchoring and can retarget the following click.
+            if (board.children.length !== s.cells.length) {
+                board.replaceChildren(...s.cells.map((_, index) => {
+                    const button = el('button', { class: 'mine-cell', type: 'button', role: 'gridcell' });
+                    button.dataset.index = String(index);
+                    return button;
+                }));
+            }
             mineCellSize = Math.max(20, Math.round(getMineCellSize(s.size) * mineZoom));
+            board.style.setProperty('--mine-cell-size', `${mineCellSize}px`);
             board.style.gridTemplateColumns = `repeat(${s.size}, ${mineCellSize}px)`;
             board.style.gridTemplateRows = `repeat(${s.size}, ${mineCellSize}px)`;
             board.style.width = `${s.size * mineCellSize}px`;
@@ -4877,12 +4939,14 @@
             zoomText.textContent = `${Math.round(mineZoom * 100)}%`;
 
             s.cells.forEach((cell, index) => {
-                const btn = el('button', {
-                    class: `mine-cell${cell.open ? ' open' : ''}${cell.mine && cell.open ? ' mine' : ''}`,
-                    type: 'button',
-                    role: 'gridcell',
-                });
-                btn.dataset.index = String(index);
+                const btn = board.children[index];
+                const key = `${cell.open}:${cell.flag}:${cell.mine}:${cell.count}`;
+                if (btn.dataset.renderKey === key) return;
+                btn.dataset.renderKey = key;
+                btn.className = `mine-cell${cell.open ? ' open' : ''}${cell.mine && cell.open ? ' mine' : ''}`;
+                btn.textContent = '';
+                delete btn.dataset.n;
+                btn.setAttribute('aria-label', cell.open ? (cell.mine ? '地雷' : `周围 ${cell.count} 个雷`) : '未翻开');
                 if (cell.flag && !cell.open) {
                     btn.innerHTML = '<i class="fa-solid fa-flag" aria-hidden="true"></i>';
                     btn.classList.add('flagged');
@@ -4893,7 +4957,6 @@
                     btn.textContent = String(cell.count);
                     btn.dataset.n = String(cell.count);
                 }
-                board.append(btn);
             });
             updateDifficultyButtons();
             updateToolbar();
@@ -5734,6 +5797,29 @@
         };
     }
 
+    const SOKOBAN_STORAGE_KEY = 'silly-game:sokoban:v1';
+
+    function saveSokoban() {
+        try { if (state.sokoban) gameStorage.setItem(SOKOBAN_STORAGE_KEY, JSON.stringify(state.sokoban)); } catch { /* ignore */ }
+    }
+
+    function loadSokoban() {
+        try {
+            const g = JSON.parse(gameStorage.getItem(SOKOBAN_STORAGE_KEY) || 'null');
+            if (!g || !Number.isInteger(g.levelIndex) || !SOKOBAN_LEVELS[g.levelIndex]) return null;
+            const level = newSokoban(g.levelIndex);
+            const validPoint = p => p && Number.isInteger(p.x) && Number.isInteger(p.y) && level.cells[p.y]?.[p.x] === ' ';
+            if (!validPoint({ x: g.px, y: g.py }) || !Array.isArray(g.boxes)
+                || g.boxes.length !== level.boxes.length || !g.boxes.every(validPoint)
+                || new Set(g.boxes.map(p => `${p.x},${p.y}`)).size !== g.boxes.length
+                || g.boxes.some(p => p.x === g.px && p.y === g.py)) return null;
+            level.px = g.px; level.py = g.py; level.boxes = g.boxes;
+            level.moves = Math.max(0, Number(g.moves) || 0);
+            level.won = level.boxes.every(p => level.targets.includes(`${p.x},${p.y}`));
+            return level;
+        } catch { return null; }
+    }
+
     function sokoBoxAt(game, x, y) {
         return game.boxes.find(box => box.x === x && box.y === y);
     }
@@ -5760,10 +5846,11 @@
         game.moves++;
         game.won = game.boxes.length === game.targets.length && game.boxes.every(box => game.targets.includes(`${box.x},${box.y}`));
         if (game.won) recordGameWin('sokoban');
+        saveSokoban();
     }
 
     function renderSokoban(body) {
-        state.sokoban = state.sokoban || newSokoban(0);
+        state.sokoban = state.sokoban || loadSokoban() || newSokoban(0);
 
         const levelBar = el('div', { class: 'stgc-difficulty-bar stgc-level-bar' });
         const levelLabel = el('span', { class: 'stgc-difficulty-label', text: '关卡' });
@@ -5850,10 +5937,14 @@
             draw();
         };
         document.addEventListener('keydown', onKey, true);
-        state.cleanup = () => document.removeEventListener('keydown', onKey, true);
+        state.cleanup = () => {
+            saveSokoban();
+            document.removeEventListener('keydown', onKey, true);
+        };
 
         function draw() {
             const game = state.sokoban;
+            saveSokoban();
             board.innerHTML = '';
             board.style.gridTemplateColumns = `repeat(${game.cells[0]?.length || 8}, minmax(0, 1fr))`;
             moves.textContent = game.won ? `通关 · ${game.moves} 步` : `${game.moves} 步`;
@@ -6161,6 +6252,23 @@
     /* ==================== Gomoku ==================== */
 
     const GOMOKU_SIZE = 15;
+    const GOMOKU_STORAGE_KEY = 'silly-game:gomoku:v1';
+
+    function saveGomoku() {
+        try {
+            if (state.gomoku) gameStorage.setItem(GOMOKU_STORAGE_KEY, JSON.stringify({ ...state.gomoku, aiThinking: false }));
+        } catch { /* ignore */ }
+    }
+
+    function loadGomoku() {
+        try {
+            const g = JSON.parse(gameStorage.getItem(GOMOKU_STORAGE_KEY) || 'null');
+            if (!g || !Array.isArray(g.board) || g.board.length !== GOMOKU_SIZE ** 2
+                || !g.board.every(v => [0, 1, 2].includes(v)) || ![1, 2].includes(g.current)) return null;
+            const mode = ['ai', 'role', 'pvp'].includes(g.mode) ? g.mode : 'ai';
+            return { ...newGomoku(mode, g.boardPalette), ...g, mode, history: Array.isArray(g.history) ? g.history : [], aiThinking: false };
+        } catch { return null; }
+    }
     const BOARD_PALETTES = {
         qingstone: { name: '青石', board: '#7f9c9a', line: '#324a49', edge: '#6d8785' },
         daigreen: { name: '黛绿', board: '#6f8475', line: '#2e3d35', edge: '#5f7466' },
@@ -6364,7 +6472,9 @@
     }
 
     function renderGomoku(body) {
-        state.gomoku = state.gomoku || newGomoku('ai', gameStorage.getItem('silly-game:gomoku:palette') || 'qingstone');
+        state.gomoku = state.gomoku || loadGomoku() || newGomoku('ai', gameStorage.getItem('silly-game:gomoku:palette') || 'qingstone');
+        state.gomoku.aiThinking = false;
+        let active = true;
         state.gomoku.companionSlot = Number.isInteger(state.gomoku.companionSlot) ? state.gomoku.companionSlot : 0;
         state.gomoku.mercyTurns = Math.max(0, Number(state.gomoku.mercyTurns) || 0);
         const top = el('div', { class: 'stgc-game-toolbar' });
@@ -6384,6 +6494,7 @@
 
         const draw = () => {
             const game = state.gomoku;
+            saveGomoku();
             board.innerHTML = '';
             board.dataset.palette = game.boardPalette;
             board.style.gridTemplateColumns = `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))`;
@@ -6413,7 +6524,7 @@
             }
             game.aiThinking = true; draw();
             state.gomokuAiTimer = window.setTimeout(async () => {
-                if (state.currentGame !== 'gomoku' || state.gomoku !== game) return;
+                if (!active || state.currentGame !== 'gomoku' || state.gomoku !== game) return;
                 try {
                     let move = null, speech = '';
                     if (game.mode === 'role') {
@@ -6431,6 +6542,7 @@
                                 return { index: item.index, x: x + 1, y: y + 1, winNow: item.win, blockNow: item.block, scoreHint: Math.round(item.score) };
                             });
                             const result = await generateBoardCompanionMove({ gameType:'五子棋', gameSnapshot:{ board:game.board, current:game.current, moves:game.moves }, legalMoves:legal, companion:selectedCompanion, settings:getLiveCompanionSettings(game) });
+                            if (!active || state.gomoku !== game) return;
                             move = Number(result.move.index); speech = result.speech; game.companionSpeech = speech ? { player:2, text:speech } : null;
                             // 角色可以决定风格，但不能把明显的必胜/必防战术丢掉。若有立即获胜点或必须堵的点，以规则引擎的战术判断为最高优先级。
                             const forcedWin = legal.find(item => item.winNow)?.index;
@@ -6445,11 +6557,12 @@
                         move = chooseGomokuAIMove(game); gomokuPlace(game, move, 2);
                     }
                 } catch (error) {
+                    if (!active || state.gomoku !== game) return;
                     console.warn('[Silly Game] Gomoku companion failed:', error);
                     game.message = '角色陪玩暂时没回应，本地 AI 帮它走了一手。';
                     const move = chooseGomokuAIMove(game); gomokuPlace(game, move, 2);
                 } finally {
-                    if (state.gomoku === game) { game.aiThinking = false; draw(); }
+                    if (active && state.gomoku === game) { game.aiThinking = false; draw(); }
                 }
             }, 160);
         };
@@ -6468,7 +6581,7 @@
             const replacement = newGomoku(next, state.gomoku.boardPalette); replacement.companion = { enabled: next === 'role', settings: getCharacterCompanionSettings() }; state.gomoku = replacement; draw(); playAI();
         });
         reset.addEventListener('click', () => { if (state.gomokuAiTimer) { window.clearTimeout(state.gomokuAiTimer); state.gomokuAiTimer = null; } const next=state.gomoku.mode; state.gomoku=newGomoku(next,state.gomoku.boardPalette); state.gomoku.companion={enabled:next==='role',settings:getCharacterCompanionSettings()}; draw(); playAI(); });
-        state.cleanup = () => { if (state.gomokuAiTimer) { window.clearTimeout(state.gomokuAiTimer); state.gomokuAiTimer = null; } chatCleanup?.(); };
+        state.cleanup = () => { active = false; state.gomoku.aiThinking = false; saveGomoku(); if (state.gomokuAiTimer) { window.clearTimeout(state.gomokuAiTimer); state.gomokuAiTimer = null; } chatCleanup?.(); };
         draw(); playAI();
     }
 
@@ -6603,6 +6716,13 @@
 
     /* ==================== Tetris ==================== */
     const TETRIS_KEY='silly-game:tetris:v1';
+    const TETRIS_WIN_LINES = 10;
+
+    function tetrisCheckWin(g) {
+        if (g.lines < TETRIS_WIN_LINES) return;
+        g.won = true;
+        recordGameWin('tetris');
+    }
     const TETROMINOES={
         I:[[0,0],[1,0],[2,0],[3,0]],O:[[0,0],[1,0],[0,1],[1,1]],T:[[1,0],[0,1],[1,1],[2,1]],S:[[1,0],[2,0],[0,1],[1,1]],Z:[[0,0],[1,0],[1,1],[2,1]],J:[[0,0],[0,1],[1,1],[2,1]],L:[[2,0],[0,1],[1,1],[2,1]]
     };
@@ -6638,6 +6758,7 @@
         let cleared=0;
         for(let y=19;y>=0;y--){if(g.board[y].every(Boolean)){g.board.splice(y,1);g.board.unshift(Array(10).fill(0));cleared++;y++;}}
         if(cleared){const points=[0,100,300,500,800][cleared]*g.level;g.score+=points;g.lines+=cleared;g.level=1+Math.floor(g.lines/10);}
+        tetrisCheckWin(g);
         tetrisSpawn(g);g.lastDropAt=performance.now();saveTetris();
     }
     function tetrisMove(dir){
@@ -6662,6 +6783,7 @@
     function renderTetris(body){
         cleanupGame();
         state.tetris=loadTetris()||tetrisNew();
+        tetrisCheckWin(state.tetris);
         state.tetris.lastDropAt=performance.now();
         saveTetris();
 
@@ -6750,7 +6872,8 @@
         function updateInfo(force=false){
             const g=state.tetris;
             const text=g.over?`游戏结束 · ${g.score} 分`:g.paused?`已暂停 · ${g.score} 分`:`${g.score} 分 · ${g.lines} 行 · Lv.${g.level}`;
-            if(force||text!==infoCache){info.textContent=text;infoCache=text;}
+            const label = `${text} · ${g.won ? '已达标 · 葡萄已解锁' : `消行 ${g.lines}/${TETRIS_WIN_LINES} 解锁葡萄`}`;
+            if(force||label!==infoCache){info.textContent=label;infoCache=label;}
             pause.innerHTML=g.paused?'<i class="fa-solid fa-play"></i><span>继续</span>':'<i class="fa-solid fa-pause"></i><span>暂停</span>';
             const q=g.queue[0]||'I';
             next.innerHTML='';
@@ -7643,7 +7766,7 @@
     function chessAllMoves(game,color){ const old=game.turn; game.turn=color; const out=[]; for(let y=0;y<8;y++)for(let x=0;x<8;x++){ if(chessColor(game.board[y][x])!==color)continue; for(const m of chessLegalMoves(game,x,y))out.push({...m,fromX:x,fromY:y,toX:m.x,toY:m.y}); } game.turn=old; return out; }
     function chessNew(){ return {board:chessCloneBoard(CHESS_INIT),turn:1,history:[],selected:null,winner:0,over:false,mode:'ai',difficulty:'normal',companion:{enabled:false,settings:getCharacterCompanionSettings()},companionSlot:0,mercyTurns:0,companionSpeech:null,castling:{K:true,Q:true,k:true,q:true},enPassant:null}; }
     function chessSave(){ try{gameStorage.setItem(CHESS_KEY,JSON.stringify(state.chess));}catch{} }
-    function chessLoad(){ try{const g=JSON.parse(gameStorage.getItem(CHESS_KEY)||'null'); if(!g||!Array.isArray(g.board)||g.board.length!==8)return null; g.mode=['ai','pvp','role'].includes(g.mode)?g.mode:'ai'; g.companion=g.companion&&typeof g.companion==='object'?g.companion:{enabled:false,settings:getCharacterCompanionSettings()}; g.companion.enabled=!!g.companion.enabled; g.companion.settings={...getCharacterCompanionSettings(),...(g.companion.settings||{})}; g.difficulty=['easy','normal','hard'].includes(g.difficulty)?g.difficulty:'normal'; g.over=!!g.over; g.turn=g.turn===2?2:1; g.castling={K:g.castling?.K!==false,Q:g.castling?.Q!==false,k:g.castling?.k!==false,q:g.castling?.q!==false}; g.history=Array.isArray(g.history)?g.history:[]; return g;}catch{return null;} }
+    function chessLoad(){ try{const g=JSON.parse(gameStorage.getItem(CHESS_KEY)||'null'); if(!g||!Array.isArray(g.board)||g.board.length!==8)return null; g.mode=['ai','pvp','role'].includes(g.mode)?g.mode:'ai'; g.companion=g.companion&&typeof g.companion==='object'?g.companion:{enabled:false,settings:getCharacterCompanionSettings()}; g.companion.enabled=!!g.companion.enabled; g.companion.settings={...getCharacterCompanionSettings(),...(g.companion.settings||{})}; g.difficulty=['easy','normal','hard'].includes(g.difficulty)?g.difficulty:'normal'; g.over=!!g.over; g.turn=g.turn===2?2:1; g.castling={K:g.castling?.K!==false,Q:g.castling?.Q!==false,k:g.castling?.k!==false,q:g.castling?.q!==false}; g.history=Array.isArray(g.history)?g.history:[]; g.aiThinking=false; return g;}catch{return null;} }
     function chessApplyMove(game,m){
         const p=game.board[m.fromY][m.fromX], color=game.turn, cap=game.board[m.toY][m.toX];
         game.history.push({board:chessCloneBoard(game.board),turn:game.turn,castling:{...game.castling},enPassant:game.enPassant?{...game.enPassant}:null,over:game.over,winner:game.winner});
@@ -7653,7 +7776,7 @@
         if(cap&&chessType(cap)==='r'){if(m.toX===0&&m.toY===7)game.castling.Q=false;if(m.toX===7&&m.toY===7)game.castling.K=false;if(m.toX===0&&m.toY===0)game.castling.q=false;if(m.toX===7&&m.toY===0)game.castling.k=false;}
         game.enPassant=chessType(p)==='p'&&Math.abs(m.toY-m.fromY)===2?{x:m.fromX,y:(m.fromY+m.toY)/2}:null;
         game.turn=color===1?2:1;
-        const nextMoves=chessAllMoves(game,game.turn); if(!nextMoves.length){game.over=true;game.winner=chessInCheck(game.board,game.turn)?color:3;if(game.winner===color)recordGameWin('chess');}
+        const nextMoves=chessAllMoves(game,game.turn); if(!nextMoves.length){game.over=true;game.winner=chessInCheck(game.board,game.turn)?color:3;if(game.winner===1)recordGameWin('chess');}
     }
     function chessUndo(game){const h=game.history.pop();if(!h)return false;game.board=h.board;game.turn=h.turn;game.castling=h.castling;game.enPassant=h.enPassant;game.over=h.over;game.winner=h.winner;return true;}
     const CHESS_PST = {
@@ -7708,6 +7831,7 @@
     }
 
     function renderChess(body){
+        let active = true;
         state.chess=chessLoad()||chessNew(); chessSave();
         const toolbar=el('div',{class:'stgc-status-row'}),status=el('div',{class:'stgc-status-text'});
         const mode=el('button',{class:'stgc-btn',type:'button'}),difficulty=el('select',{class:'stgc-select','aria-label':'国际象棋难度'});
@@ -7717,13 +7841,13 @@
         const board=el('div',{class:'chess-board',role:'grid','aria-label':'国际象棋棋盘'}); body.append(toolbar,board);
         const chatCleanup=createBoardCompanionChat(body,()=>state.chess,{gameType:'国际象棋',getSnapshot:g=>({board:g.board,turn:g.turn,selected:g.selected||null,moveCount:g.history.length})});
         const draw=()=>{const g=state.chess;board.dataset.turn=String(g.turn);board.innerHTML='';status.textContent=g.over?(g.winner===3?'和棋':g.winner===1?'你赢了':`${boardCompanionModeLabel(g,'AI')} 赢了`):((g.mode==='ai'?'你执白，AI执黑；':g.mode==='role'?`你执白，${boardCompanionModeLabel(g)}执黑；`:'双人对战 · ')+(g.turn===1?'白方回合':'黑方回合'));mode.textContent=g.mode==='ai'?'本地 AI':g.mode==='role'?boardCompanionModeLabel(g):'双人对战';difficulty.value=g.difficulty||'normal';difficulty.disabled=g.mode==='pvp';undo.disabled=g.history.length===0||!!g.aiThinking;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const c=el('div',{class:'chess-cell',role:'gridcell'});c.dataset.x=String(x);c.dataset.y=String(y);if((x+y)%2)c.classList.add('dark');const p=g.board[y][x];if(g.selected&&g.selected.x===x&&g.selected.y===y)c.classList.add('selected');if(p)c.append(el('span',{class:`chess-piece ${chessColor(p)===1?'light':'dark-piece'}`,text:CHESS_GLYPH[p]}));if(g.selected&&chessLegalMoves(g,g.selected.x,g.selected.y).some(m=>m.x===x&&m.y===y))c.classList.add('legal');board.append(c);}};
-        const playAI=async()=>{const g=state.chess;if(g.mode==='pvp'||g.over||g.turn!==2||g.aiThinking)return;const {settings,companion}=getBoardCompanionSelection(g);if(g.mode==='role'&&(!companion||!settings.connectionProfile)){status.textContent='请先在“角色陪玩”中选择一个角色和 API 连接配置。';return;}if(g.mode==='role')g.companion={enabled:true,settings};g.aiThinking=true;draw();state.chessAiTimer=setTimeout(async()=>{if(state.currentGame!=='chess'||state.chess!==g)return;try{let aiMove,speech='';if(g.mode==='role'){const selectedCompanion=getBoardCompanionSelection(g).companion;if(g.mercyTurns>0){aiMove=chessPickMercyAI(g);if(!aiMove)throw new Error('放水策略没有找到合法棋步');chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});g.mercyTurns=Math.max(0,g.mercyTurns-1);g.message=`${selectedCompanion?.name||'对手'} 放了点水。`;}else{const legal=chessAllMoves(g,2);const result=await generateBoardCompanionMove({gameType:'国际象棋',gameSnapshot:{board:g.board,turn:g.turn,moveCount:g.history.length},legalMoves:legal.map(m=>({fromX:m.fromX,fromY:m.fromY,toX:m.toX,toY:m.toY,capture:!!g.board[m.toY][m.toX]})),companion:selectedCompanion,settings:getLiveCompanionSettings(g)});aiMove=result.move;speech=result.speech;g.companionSpeech=speech?{player:2,text:speech}:null;chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});if(speech)g.message=`${selectedCompanion?.name||'对手'}：“${speech}”`;}}else{aiMove=chessPickAI(g);if(aiMove)chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});}chessSave();}catch(error){console.warn('[Silly Game] Chess companion failed:',error);const aiMove=g.mode==='role'&&g.mercyTurns>0?chessPickMercyAI(g):chessPickAI(g);if(aiMove){chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});if(g.mode==='role'&&g.mercyTurns>0)g.mercyTurns=Math.max(0,g.mercyTurns-1);}chessSave();}finally{if(state.chess===g){g.aiThinking=false;draw();chatCleanup?.refresh?.();}}},220);};
+        const playAI=async()=>{const g=state.chess;if(g.mode==='pvp'||g.over||g.turn!==2||g.aiThinking)return;const {settings,companion}=getBoardCompanionSelection(g);if(g.mode==='role'&&(!companion||!settings.connectionProfile)){status.textContent='请先在“角色陪玩”中选择一个角色和 API 连接配置。';return;}if(g.mode==='role')g.companion={enabled:true,settings};g.aiThinking=true;draw();state.chessAiTimer=setTimeout(async()=>{if(!active||state.currentGame!=='chess'||state.chess!==g)return;try{let aiMove,speech='';if(g.mode==='role'){const selectedCompanion=getBoardCompanionSelection(g).companion;if(g.mercyTurns>0){aiMove=chessPickMercyAI(g);if(!aiMove)throw new Error('放水策略没有找到合法棋步');chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});g.mercyTurns=Math.max(0,g.mercyTurns-1);g.message=`${selectedCompanion?.name||'对手'} 放了点水。`;}else{const legal=chessAllMoves(g,2);const result=await generateBoardCompanionMove({gameType:'国际象棋',gameSnapshot:{board:g.board,turn:g.turn,moveCount:g.history.length},legalMoves:legal.map(m=>({fromX:m.fromX,fromY:m.fromY,toX:m.toX,toY:m.toY,capture:!!g.board[m.toY][m.toX]})),companion:selectedCompanion,settings:getLiveCompanionSettings(g)});if(!active||state.chess!==g)return;aiMove=result.move;speech=result.speech;g.companionSpeech=speech?{player:2,text:speech}:null;chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});if(speech)g.message=`${selectedCompanion?.name||'对手'}：“${speech}”`;}}else{aiMove=chessPickAI(g);if(aiMove)chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});}chessSave();}catch(error){if(!active||state.chess!==g)return;console.warn('[Silly Game] Chess companion failed:',error);const aiMove=g.mode==='role'&&g.mercyTurns>0?chessPickMercyAI(g):chessPickAI(g);if(aiMove){chessApplyMove(g,{...aiMove,fromX:aiMove.fromX,toX:aiMove.x,toY:aiMove.y});if(g.mode==='role'&&g.mercyTurns>0)g.mercyTurns=Math.max(0,g.mercyTurns-1);}chessSave();}finally{if(active&&state.chess===g){g.aiThinking=false;draw();chatCleanup?.refresh?.();}}},220);};
         board.addEventListener('click',e=>{const c=e.target.closest('.chess-cell');if(!c)return;const g=state.chess;if(g.over||g.aiThinking)return;const x=+c.dataset.x,y=+c.dataset.y;if(g.mode!=='pvp'&&g.turn!==1)return;const p=g.board[y][x];if(!g.selected){if(p&&chessColor(p)===g.turn)g.selected={x,y};}else{const m=chessLegalMoves(g,g.selected.x,g.selected.y).find(mm=>mm.x===x&&mm.y===y);if(m){chessApplyMove(g,{...m,fromX:g.selected.x,fromY:g.selected.y,toX:x,toY:y});g.selected=null;chessSave();draw();playAI();return;}else if(p&&chessColor(p)===g.turn)g.selected={x,y};else g.selected=null;}draw();});
         mode.addEventListener('click',()=>{if(state.chessAiTimer)clearTimeout(state.chessAiTimer);const next=state.chess.mode==='ai'?'role':state.chess.mode==='role'?'pvp':'ai';const st=getCharacterCompanionSettings();state.chess=chessNew();state.chess.mode=next;state.chess.difficulty=difficulty.value||'normal';state.chess.companion={enabled:next==='role',settings:st};chessSave();draw();playAI();});
         difficulty.addEventListener('change',()=>{state.chess.difficulty=difficulty.value;chessSave();});
         undo.addEventListener('click',()=>{const g=state.chess;if(g.aiThinking)return;if(g.mode==='pvp')chessUndo(g);else{chessUndo(g);chessUndo(g);}chessSave();draw();});
         reset.addEventListener('click',()=>{const next=state.chess.mode,diff=state.chess.difficulty||'normal';if(state.chessAiTimer)clearTimeout(state.chessAiTimer);state.chess=chessNew();state.chess.mode=next;state.chess.difficulty=diff;state.chess.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};chessSave();draw();playAI();});
-        state.cleanup=()=>{if(state.chessAiTimer){clearTimeout(state.chessAiTimer);state.chessAiTimer=null;}chatCleanup?.();chessSave();};draw();playAI();
+        state.cleanup=()=>{active=false;state.chess.aiThinking=false;if(state.chessAiTimer){clearTimeout(state.chessAiTimer);state.chessAiTimer=null;}chatCleanup?.();chessSave();};draw();playAI();
     }
 
 
@@ -7756,7 +7880,7 @@
     function xqAll(game,color){const old=game.turn;game.turn=color;const out=[];for(let y=0;y<10;y++)for(let x=0;x<9;x++)if(xqColor(game.board[y][x])===color)out.push(...xqLegal(game,x,y));game.turn=old;return out;}
     function xqNew(){return{board:xqClone(XQ_INIT),turn:1,history:[],selected:null,over:false,winner:0,mode:'ai',difficulty:'normal',companion:{enabled:false,settings:getCharacterCompanionSettings()},companionSlot:0,mercyTurns:0,companionSpeech:null,palette:'warmwood'};}
     function xqSave(){try{gameStorage.setItem(XIANGQI_KEY,JSON.stringify(state.xiangqi));}catch{}}
-    function xqLoad(){try{const g=JSON.parse(gameStorage.getItem(XIANGQI_KEY)||'null');if(!g||!Array.isArray(g.board)||g.board.length!==10||g.board.some(row=>!Array.isArray(row)||row.length!==9))return null;g.mode=['ai','pvp','role'].includes(g.mode)?g.mode:'ai';g.companion=g.companion&&typeof g.companion==='object'?g.companion:{enabled:false,settings:getCharacterCompanionSettings()};g.companion.enabled=!!g.companion.enabled;g.companion.settings={...getCharacterCompanionSettings(),...(g.companion.settings||{})};g.difficulty=['easy','normal','hard'].includes(g.difficulty)?g.difficulty:'normal';g.palette=['qingstone','daigreen','warmwood','inkstone','ricepaper'].includes(g.palette)?g.palette:'warmwood';g.history=Array.isArray(g.history)?g.history:[];g.turn=g.turn===2?2:1;return g;}catch{return null;}}
+    function xqLoad(){try{const g=JSON.parse(gameStorage.getItem(XIANGQI_KEY)||'null');if(!g||!Array.isArray(g.board)||g.board.length!==10||g.board.some(row=>!Array.isArray(row)||row.length!==9))return null;g.mode=['ai','pvp','role'].includes(g.mode)?g.mode:'ai';g.companion=g.companion&&typeof g.companion==='object'?g.companion:{enabled:false,settings:getCharacterCompanionSettings()};g.companion.enabled=!!g.companion.enabled;g.companion.settings={...getCharacterCompanionSettings(),...(g.companion.settings||{})};g.difficulty=['easy','normal','hard'].includes(g.difficulty)?g.difficulty:'normal';g.palette=['qingstone','daigreen','warmwood','inkstone','ricepaper'].includes(g.palette)?g.palette:'warmwood';g.history=Array.isArray(g.history)?g.history:[];g.turn=g.turn===2?2:1;g.aiThinking=false;return g;}catch{return null;}}
     function xqApplyMove(g,m){g.history.push({board:xqClone(g.board),turn:g.turn,over:g.over,winner:g.winner});g.board=xqApply(g.board,m);g.turn=g.turn===1?2:1;const next=xqAll(g,g.turn);if(!next.length){g.over=true;g.winner=xqGeneralInCheck(g.board,g.turn)?(g.turn===1?2:1):3;if(g.winner===1)recordGameWin('xiangqi');}}
     function xqUndo(g){const h=g.history.pop();if(!h)return false;g.board=h.board;g.turn=h.turn;g.over=h.over;g.winner=h.winner;return true;}
     function xqEvalBoard(board){
@@ -7791,6 +7915,7 @@
         return bm;
     }
     function renderXiangqi(body){
+        let active = true;
         state.xiangqi=xqLoad()||xqNew();
         state.xiangqi.companionSlot = Number.isInteger(state.xiangqi.companionSlot) ? state.xiangqi.companionSlot : 0;
         state.xiangqi.mercyTurns = Math.max(0, Number(state.xiangqi.mercyTurns) || 0);xqSave();
@@ -7800,10 +7925,10 @@
         const undo=el('button',{class:'stgc-btn',type:'button',text:'悔棋'}),reset=el('button',{class:'stgc-btn',type:'button',text:'重新开始'});toolbar.append(status,mode,difficulty,palette,undo,reset);
         const board=el('div',{class:'xiangqi-board',role:'grid','aria-label':'中国象棋棋盘'});const boardLines=el('div',{class:'xiangqi-board-lines','aria-hidden':'true'});boardLines.innerHTML=`<svg viewBox="0 0 800 900" preserveAspectRatio="none"><g class="xq-grid-lines"><line x1="0" y1="0" x2="800" y2="0"></line><line x1="0" y1="100" x2="800" y2="100"></line><line x1="0" y1="200" x2="800" y2="200"></line><line x1="0" y1="300" x2="800" y2="300"></line><line x1="0" y1="400" x2="800" y2="400"></line><line x1="0" y1="500" x2="800" y2="500"></line><line x1="0" y1="600" x2="800" y2="600"></line><line x1="0" y1="700" x2="800" y2="700"></line><line x1="0" y1="800" x2="800" y2="800"></line><line x1="0" y1="900" x2="800" y2="900"></line><line x1="0" y1="0" x2="0" y2="900"></line><line x1="100" y1="0" x2="100" y2="400"></line><line x1="100" y1="500" x2="100" y2="900"></line><line x1="200" y1="0" x2="200" y2="400"></line><line x1="200" y1="500" x2="200" y2="900"></line><line x1="300" y1="0" x2="300" y2="400"></line><line x1="300" y1="500" x2="300" y2="900"></line><line x1="400" y1="0" x2="400" y2="400"></line><line x1="400" y1="500" x2="400" y2="900"></line><line x1="500" y1="0" x2="500" y2="400"></line><line x1="500" y1="500" x2="500" y2="900"></line><line x1="600" y1="0" x2="600" y2="400"></line><line x1="600" y1="500" x2="600" y2="900"></line><line x1="700" y1="0" x2="700" y2="400"></line><line x1="700" y1="500" x2="700" y2="900"></line><line x1="800" y1="0" x2="800" y2="900"></line></g><g class="xq-palace-lines"><line x1="300" y1="0" x2="500" y2="200"></line><line x1="500" y1="0" x2="300" y2="200"></line><line x1="300" y1="700" x2="500" y2="900"></line><line x1="500" y1="700" x2="300" y2="900"></line></g></svg>`;const cellsLayer=el('div',{class:'xiangqi-cells'});board.append(boardLines,cellsLayer);body.append(toolbar,board);const chatCleanup=createBoardCompanionChat(body,()=>state.xiangqi,{gameType:'中国象棋',getSnapshot:g=>({board:g.board,turn:g.turn,moveCount:g.history.length})});
         const draw=()=>{const g=state.xiangqi;board.dataset.palette=g.palette||'warmwood';cellsLayer.innerHTML='';status.textContent=g.over?(g.winner===3?'和棋':g.winner===1?'你赢了':`${boardCompanionModeLabel(g,'AI')} 赢了`):((g.mode==='ai'?'你执红，AI执黑；':g.mode==='role'?`你执红，${boardCompanionModeLabel(g)}执黑；`:'双人对战 · ')+(g.turn===1?'红方回合':'黑方回合'));mode.textContent=g.mode==='ai'?'本地 AI':g.mode==='role'?boardCompanionModeLabel(g):'双人对战';difficulty.value=g.difficulty||'normal';palette.value=g.palette||'warmwood';difficulty.disabled=g.mode==='pvp';undo.disabled=g.history.length===0||!!g.aiThinking;const legalMoves=g.selected?xqLegal(g,g.selected.x,g.selected.y):[];for(let y=0;y<10;y++)for(let x=0;x<9;x++){const c=el('div',{class:'xiangqi-cell',role:'gridcell'});c.dataset.x=String(x);c.dataset.y=String(y);c.style.left=`${5+x*11.25}%`;c.style.top=`${5+y*10}%`;const p=g.board[y][x];if(p)c.append(el('span',{class:`xiangqi-piece ${xqColor(p)===1?'red':'black'}`,text:XQ_GLYPH[p]}));if(g.selected&&g.selected.x===x&&g.selected.y===y)c.classList.add('selected');if(legalMoves.some(m=>m.x===x&&m.y===y)){c.classList.add('legal');c.append(el('span',{class:'xiangqi-legal-dot','aria-hidden':'true'}));}cellsLayer.append(c);}};
-        const playAI=async()=>{const g=state.xiangqi;if(g.mode==='pvp'||g.over||g.turn!==2||g.aiThinking)return;const {settings,companion}=getBoardCompanionSelection(g);if(g.mode==='role'&&(!companion||!settings.connectionProfile)){status.textContent='请先在“角色陪玩”中选择一个角色和 API 连接配置。';return;}if(g.mode==='role')g.companion={enabled:true,settings};g.aiThinking=true;draw();state.xiangqiAiTimer=setTimeout(async()=>{if(state.currentGame!=='xiangqi'||state.xiangqi!==g)return;try{let am;if(g.mode==='role'){const selectedCompanion=getBoardCompanionSelection(g).companion;if(g.mercyTurns>0){am=xqPickMercyAI(g);if(!am)throw new Error('放水策略没有找到合法棋步');xqApplyMove(g,am);g.mercyTurns=Math.max(0,g.mercyTurns-1);g.message=`${selectedCompanion?.name||'对手'} 放了点水。`;}else{const legal=xqAll(g,2);const result=await generateBoardCompanionMove({gameType:'中国象棋',gameSnapshot:{board:g.board,turn:g.turn,moveCount:g.history.length},legalMoves:legal.map(m=>({fromX:m.fromX,fromY:m.fromY,toX:m.toX,toY:m.toY,capture:!!g.board[m.toY][m.toX]})),companion:selectedCompanion,settings:getLiveCompanionSettings(g)});am=result.move;g.companionSpeech=result.speech?{player:2,text:result.speech}:null;xqApplyMove(g,am);}}else{am=xqAI(g);if(am)xqApplyMove(g,am);}xqSave();}catch(error){console.warn('[Silly Game] Xiangqi companion failed:',error);const am=g.mode==='role'&&g.mercyTurns>0?xqPickMercyAI(g):xqAI(g);if(am)xqApplyMove(g,am);if(g.mode==='role'&&g.mercyTurns>0)g.mercyTurns=Math.max(0,g.mercyTurns-1);xqSave();}finally{if(state.xiangqi===g){g.aiThinking=false;draw();chatCleanup?.refresh?.();}}},220);};
+        const playAI=async()=>{const g=state.xiangqi;if(g.mode==='pvp'||g.over||g.turn!==2||g.aiThinking)return;const {settings,companion}=getBoardCompanionSelection(g);if(g.mode==='role'&&(!companion||!settings.connectionProfile)){status.textContent='请先在“角色陪玩”中选择一个角色和 API 连接配置。';return;}if(g.mode==='role')g.companion={enabled:true,settings};g.aiThinking=true;draw();state.xiangqiAiTimer=setTimeout(async()=>{if(!active||state.currentGame!=='xiangqi'||state.xiangqi!==g)return;try{let am;if(g.mode==='role'){const selectedCompanion=getBoardCompanionSelection(g).companion;if(g.mercyTurns>0){am=xqPickMercyAI(g);if(!am)throw new Error('放水策略没有找到合法棋步');xqApplyMove(g,am);g.mercyTurns=Math.max(0,g.mercyTurns-1);g.message=`${selectedCompanion?.name||'对手'} 放了点水。`;}else{const legal=xqAll(g,2);const result=await generateBoardCompanionMove({gameType:'中国象棋',gameSnapshot:{board:g.board,turn:g.turn,moveCount:g.history.length},legalMoves:legal.map(m=>({fromX:m.fromX,fromY:m.fromY,toX:m.toX,toY:m.toY,capture:!!g.board[m.toY][m.toX]})),companion:selectedCompanion,settings:getLiveCompanionSettings(g)});if(!active||state.xiangqi!==g)return;am=result.move;g.companionSpeech=result.speech?{player:2,text:result.speech}:null;xqApplyMove(g,am);}}else{am=xqAI(g);if(am)xqApplyMove(g,am);}xqSave();}catch(error){if(!active||state.xiangqi!==g)return;console.warn('[Silly Game] Xiangqi companion failed:',error);const am=g.mode==='role'&&g.mercyTurns>0?xqPickMercyAI(g):xqAI(g);if(am)xqApplyMove(g,am);if(g.mode==='role'&&g.mercyTurns>0)g.mercyTurns=Math.max(0,g.mercyTurns-1);xqSave();}finally{if(active&&state.xiangqi===g){g.aiThinking=false;draw();chatCleanup?.refresh?.();}}},220);};
         board.addEventListener('click',e=>{const c=e.target.closest('.xiangqi-cell');if(!c)return;const g=state.xiangqi;if(g.over||g.aiThinking)return;const x=+c.dataset.x,y=+c.dataset.y;if(g.mode!=='pvp'&&g.turn!==1)return;const p=g.board[y][x];if(!g.selected){if(p&&xqColor(p)===g.turn)g.selected={x,y};}else{const m=xqLegal(g,g.selected.x,g.selected.y).find(mm=>mm.x===x&&mm.y===y);if(m){xqApplyMove(g,m);g.selected=null;xqSave();draw();playAI();return;}else if(p&&xqColor(p)===g.turn)g.selected={x,y};else g.selected=null;}draw();});
         mode.addEventListener('click',()=>{const next=state.xiangqi.mode==='ai'?'role':state.xiangqi.mode==='role'?'pvp':'ai',diff=state.xiangqi.difficulty||'normal',pal=state.xiangqi.palette||'warmwood';if(state.xiangqiAiTimer)clearTimeout(state.xiangqiAiTimer);state.xiangqi=xqNew();state.xiangqi.mode=next;state.xiangqi.difficulty=diff;state.xiangqi.palette=pal;state.xiangqi.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};xqSave();draw();playAI();});
-        difficulty.addEventListener('change',()=>{state.xiangqi.difficulty=difficulty.value;xqSave();});palette.addEventListener('change',()=>{state.xiangqi.palette=palette.value;xqSave();draw();});undo.addEventListener('click',()=>{const g=state.xiangqi;if(g.aiThinking)return;if(g.mode==='pvp')xqUndo(g);else{xqUndo(g);xqUndo(g);}xqSave();draw();});reset.addEventListener('click',()=>{const next=state.xiangqi.mode,diff=state.xiangqi.difficulty||'normal',pal=state.xiangqi.palette||'warmwood';if(state.xiangqiAiTimer)clearTimeout(state.xiangqiAiTimer);state.xiangqi=xqNew();state.xiangqi.mode=next;state.xiangqi.difficulty=diff;state.xiangqi.palette=pal;state.xiangqi.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};xqSave();draw();playAI();});state.cleanup=()=>{if(state.xiangqiAiTimer){clearTimeout(state.xiangqiAiTimer);state.xiangqiAiTimer=null;}chatCleanup?.();xqSave();};draw();playAI();
+        difficulty.addEventListener('change',()=>{state.xiangqi.difficulty=difficulty.value;xqSave();});palette.addEventListener('change',()=>{state.xiangqi.palette=palette.value;xqSave();draw();});undo.addEventListener('click',()=>{const g=state.xiangqi;if(g.aiThinking)return;if(g.mode==='pvp')xqUndo(g);else{xqUndo(g);xqUndo(g);}xqSave();draw();});reset.addEventListener('click',()=>{const next=state.xiangqi.mode,diff=state.xiangqi.difficulty||'normal',pal=state.xiangqi.palette||'warmwood';if(state.xiangqiAiTimer)clearTimeout(state.xiangqiAiTimer);state.xiangqi=xqNew();state.xiangqi.mode=next;state.xiangqi.difficulty=diff;state.xiangqi.palette=pal;state.xiangqi.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};xqSave();draw();playAI();});state.cleanup=()=>{active=false;state.xiangqi.aiThinking=false;if(state.xiangqiAiTimer){clearTimeout(state.xiangqiAiTimer);state.xiangqiAiTimer=null;}chatCleanup?.();xqSave();};draw();playAI();
     }
 
 
@@ -7893,6 +8018,7 @@
         game.captured = h.captured;
         game.passes = h.passes;
         game.over = false;
+        game.winner = 0;
         game.aiThinking = false;
         return true;
     }
@@ -7922,6 +8048,23 @@
             }
         }
         return { black, white: white + 6.5 };
+    }
+
+    function goFinish(game) {
+        if (game.passes < 2) return;
+        const score = goCountScore(game);
+        game.over = true;
+        game.winner = score.black > score.white ? 1 : 2;
+        if (game.winner === 1) recordGameWin('go');
+    }
+
+    function goPass(game) {
+        if (game.over) return false;
+        game.history.push({ board: game.board.slice(), turn: game.turn, ko: game.ko, captured: game.captured.slice(), passes: game.passes });
+        game.passes++;
+        game.turn = game.turn === 1 ? 2 : 1;
+        goFinish(game);
+        return true;
     }
     function goCandidates(game){
         const size = game.size;
@@ -8001,6 +8144,7 @@
         };
     }
     function saveGo(){
+        if (state.go) goFinish(state.go);
         try { gameStorage.setItem(GO_KEY, JSON.stringify(state.go)); } catch {}
     }
     function loadGo(){
@@ -8020,6 +8164,7 @@
         } catch { return null; }
     }
     function renderGo(body){
+        let active = true;
         cleanupGame();
         state.go = loadGo() || newGo(GO_DEFAULT_SIZE, 'ai', 'qingstone');
         state.go.companionSlot = Number.isInteger(state.go.companionSlot) ? state.go.companionSlot : 0;
@@ -8029,11 +8174,11 @@
         state.go.companion.enabled=!!state.go.companion.enabled; state.go.companion.settings={...getCharacterCompanionSettings(),...(state.go.companion.settings||{})};
         saveGo();
         const sizeRow=el('div',{class:'go-size-row'}),sizeLabel=el('span',{class:'go-size-label',text:'棋盘'});sizeRow.append(sizeLabel);const sizeButtons=new Map();const paletteLabel=el('span',{class:'go-size-label',text:'棋色'});const paletteSelect=el('select',{class:'text_pole stgc-select go-palette-select','aria-label':'围棋棋盘配色'});Object.entries(BOARD_PALETTES).forEach(([value,item])=>paletteSelect.append(el('option',{value,text:item.name})));paletteSelect.value=state.go.boardPalette;sizeRow.append(paletteLabel,paletteSelect);GO_SIZE_OPTIONS.forEach(size=>{const b=el('button',{class:'stgc-btn go-size-btn',type:'button',text:`${size}×${size}`});b.addEventListener('click',()=>{if(state.go.size===size)return;const next=newGo(size,state.go.mode,state.go.boardPalette);next.companion={enabled:state.go.mode==='role',settings:getCharacterCompanionSettings()};state.go=next;saveGo();draw();ai();});sizeButtons.set(size,b);sizeRow.append(b);});
-        const top=el('div',{class:'stgc-status-row'}),status=el('div',{class:'stgc-status-text'}),mode=el('button',{class:'stgc-btn',type:'button'}),undo=el('button',{class:'stgc-btn',type:'button',text:'悔棋'}),pass=el('button',{class:'stgc-btn',type:'button',text:'停一手'}),reset=el('button',{class:'stgc-btn',type:'button',text:'重新开始'});top.append(status,mode,undo,pass,reset);const board=el('div',{class:'go-board'});const hint=el('div',{class:'stgc-game-hint',text:'围棋 · 9×9 / 13×13 / 19×19 · 本地 AI / 角色陪玩 / 双人'});body.append(sizeRow,top,board,hint);
+        const top=el('div',{class:'stgc-status-row'}),status=el('div',{class:'stgc-status-text'}),mode=el('button',{class:'stgc-btn',type:'button'}),undo=el('button',{class:'stgc-btn',type:'button',text:'悔棋'}),pass=el('button',{class:'stgc-btn',type:'button',text:'停一手'}),reset=el('button',{class:'stgc-btn',type:'button',text:'重新开始'});top.append(status,mode,undo,pass,reset);const board=el('div',{class:'go-board'});const hint=el('div',{class:'stgc-game-hint',text:'双方连续停一手后结算 · 黑方胜利解锁茶叶 · 白贴 6.5 目，采用简化数目规则'});body.append(sizeRow,top,board,hint);
         const cellsLayer=el('div',{class:'go-cells-layer'});board.append(cellsLayer);const chatCleanup=createBoardCompanionChat(body,()=>state.go,{gameType:'围棋',getSnapshot:g=>({size:g.size,board:g.board,turn:g.turn,captured:g.captured,passes:g.passes})});
-        const draw=()=>{const g=state.go,size=g.size;cellsLayer.innerHTML='';board.style.setProperty('--go-size',String(size));board.style.setProperty('--go-step',`calc(100% / ${size-1})`);board.dataset.size=String(size);board.dataset.palette=g.boardPalette;paletteSelect.value=g.boardPalette;sizeButtons.forEach((btn,s)=>btn.classList.toggle('is-selected',s===size));mode.textContent=g.mode==='ai'?'本地 AI':g.mode==='role'?boardCompanionModeLabel(g):'双人对战';undo.disabled=g.history.length===0||g.aiThinking;pass.disabled=g.over||g.aiThinking;reset.disabled=g.aiThinking;if(g.over){const sc=goCountScore(g);status.textContent=`结束 · 黑 ${sc.black.toFixed(1)} · 白 ${sc.white.toFixed(1)}`;}else if(g.aiThinking)status.textContent=g.mode==='role'?`${boardCompanionModeLabel(g)} 思考中…`:'AI 思考中…';else status.textContent=`${g.turn===1?'黑棋':'白棋'} · 提子 ${g.captured[0]} / ${g.captured[1]}`;const stars=new Set(goStarPoints(size).map(([x,y])=>goIndex(size,x,y)));for(let i=0;i<size*size;i++){const c=el('div',{class:'go-cell',role:'button',tabindex:'0'});if(g.board[i]===1)c.classList.add('black');if(g.board[i]===2)c.classList.add('white');if(stars.has(i))c.classList.add('star');c.dataset.index=String(i);c.setAttribute('aria-label',`第 ${Math.floor(i/size)+1} 行，第 ${i%size+1} 列`);cellsLayer.append(c);}};
-        const ai=async()=>{const g=state.go;if(g.mode==='pvp'||g.over||g.turn!==2||g.aiThinking)return;const {settings,companion}=getBoardCompanionSelection(g);if(g.mode==='role'&&(!companion||!settings.connectionProfile)){status.textContent='请先在“角色陪玩”中选择一个角色和 API 连接配置。';return;}if(g.mode==='role')g.companion={enabled:true,settings};g.aiThinking=true;draw();const timer=window.setTimeout(async()=>{if(state.currentGame!=='go'||state.go!==g)return;try{let move=null;if(g.mode==='role'){const selectedCompanion=getBoardCompanionSelection(g).companion;if(g.mercyTurns>0){move=goPickMercyAI(g);if(move==null){g.passes++;g.turn=1;}else if(!goMove(g,move,2))throw new Error('放水策略没有找到合法棋步');g.mercyTurns=Math.max(0,g.mercyTurns-1);g.message=`${selectedCompanion?.name||'对手'} 放了点水。`;}else{const candidates=goCandidates(g).filter(i=>{const tmp={size:g.size,board:g.board.slice(),history:[],captured:g.captured.slice(),turn:2,ko:g.ko,passes:g.passes,over:false,aiThinking:false};return goMove(tmp,i,2);});const legal=candidates.map(index=>({index}));legal.push({index:-1,action:'pass'});const result=await generateBoardCompanionMove({gameType:'围棋',gameSnapshot:{size:g.size,board:g.board,turn:g.turn,captured:g.captured,passes:g.passes},legalMoves:legal,companion:selectedCompanion,settings:getLiveCompanionSettings(g)});g.companionSpeech=result.speech?{player:2,text:result.speech}:null;move=Number(result.move.index);if(move===-1){g.passes++;g.turn=1;if(g.passes>=2)g.over=true;}else if(!goMove(g,move,2))throw new Error('非法棋步');}}else{move=goSimpleAI(g);if(move==null){g.passes++;g.turn=1;}else goMove(g,move,2);if(g.passes>=2)g.over=true;}saveGo();}catch(error){console.warn('[Silly Game] Go companion failed:',error);const move=g.mode==='role'&&g.mercyTurns>0?goPickMercyAI(g):goSimpleAI(g);if(move==null){g.passes++;g.turn=1;}else goMove(g,move,2);if(g.mode==='role'&&g.mercyTurns>0)g.mercyTurns=Math.max(0,g.mercyTurns-1);if(g.passes>=2)g.over=true;saveGo();}finally{if(state.go===g){g.aiThinking=false;draw();chatCleanup?.refresh?.();}}},180);state.goAiTimer=timer;};
-        const playIndex=index=>{const g=state.go;if(g.over||g.aiThinking)return;if(g.mode!=='pvp'&&g.turn!==1)return;if(goMove(g,index,g.turn)){saveGo();draw();ai();}};board.addEventListener('click',e=>{const c=e.target.closest?.('.go-cell');if(!c)return;playIndex(Number(c.dataset.index));});board.addEventListener('keydown',e=>{const c=e.target.closest?.('.go-cell');if(!c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();playIndex(Number(c.dataset.index));});paletteSelect.addEventListener('change',()=>{state.go.boardPalette=Object.hasOwn(BOARD_PALETTES,paletteSelect.value)?paletteSelect.value:'qingstone';saveGo();draw();});mode.addEventListener('click',()=>{const next=state.go.mode==='ai'?'role':state.go.mode==='role'?'pvp':'ai';state.go=newGo(state.go.size,next,state.go.boardPalette);state.go.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};saveGo();draw();ai();});undo.addEventListener('click',()=>{const g=state.go;if(g.aiThinking)return;if(g.mode==='pvp')goUndo(g);else if(g.history.length>=2){goUndo(g);goUndo(g);}else goUndo(g);saveGo();draw();});pass.addEventListener('click',()=>{const g=state.go;if(g.over||g.aiThinking)return;g.history.push({board:g.board.slice(),turn:g.turn,ko:g.ko,captured:g.captured.slice(),passes:g.passes});g.passes++;g.turn=g.turn===1?2:1;if(g.passes>=2)g.over=true;saveGo();draw();ai();});reset.addEventListener('click',()=>{const next=state.go.mode,size=state.go.size;state.go=newGo(size,next,state.go.boardPalette);state.go.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};saveGo();draw();ai();});state.cleanup=()=>{if(state.goAiTimer){window.clearTimeout(state.goAiTimer);state.goAiTimer=null;}chatCleanup?.();saveGo();};draw();ai();
+        const draw=()=>{const g=state.go,size=g.size;cellsLayer.innerHTML='';board.style.setProperty('--go-size',String(size));board.style.setProperty('--go-step',`calc(100% / ${size-1})`);board.dataset.size=String(size);board.dataset.palette=g.boardPalette;paletteSelect.value=g.boardPalette;sizeButtons.forEach((btn,s)=>btn.classList.toggle('is-selected',s===size));mode.textContent=g.mode==='ai'?'本地 AI':g.mode==='role'?boardCompanionModeLabel(g):'双人对战';undo.disabled=g.history.length===0||g.aiThinking;pass.disabled=g.over||g.aiThinking;reset.disabled=g.aiThinking;if(g.over){const sc=goCountScore(g);status.textContent=`结束 · ${g.winner===1?'黑胜':'白胜'} · 黑 ${sc.black.toFixed(1)} · 白 ${sc.white.toFixed(1)}`;}else if(g.aiThinking)status.textContent=g.mode==='role'?`${boardCompanionModeLabel(g)} 思考中…`:'AI 思考中…';else status.textContent=`${g.turn===1?'黑棋':'白棋'} · 提子 ${g.captured[0]} / ${g.captured[1]}`;const stars=new Set(goStarPoints(size).map(([x,y])=>goIndex(size,x,y)));for(let i=0;i<size*size;i++){const c=el('div',{class:'go-cell',role:'button',tabindex:'0'});if(g.board[i]===1)c.classList.add('black');if(g.board[i]===2)c.classList.add('white');if(stars.has(i))c.classList.add('star');c.dataset.index=String(i);c.setAttribute('aria-label',`第 ${Math.floor(i/size)+1} 行，第 ${i%size+1} 列`);cellsLayer.append(c);}};
+        const ai=async()=>{const g=state.go;if(g.mode==='pvp'||g.over||g.turn!==2||g.aiThinking)return;const {settings,companion}=getBoardCompanionSelection(g);if(g.mode==='role'&&(!companion||!settings.connectionProfile)){status.textContent='请先在“角色陪玩”中选择一个角色和 API 连接配置。';return;}if(g.mode==='role')g.companion={enabled:true,settings};g.aiThinking=true;draw();const timer=window.setTimeout(async()=>{if(!active||state.currentGame!=='go'||state.go!==g)return;try{let move=null;if(g.mode==='role'){const selectedCompanion=getBoardCompanionSelection(g).companion;if(g.mercyTurns>0){move=goPickMercyAI(g);if(move==null){goPass(g);}else if(!goMove(g,move,2))throw new Error('放水策略没有找到合法棋步');g.mercyTurns=Math.max(0,g.mercyTurns-1);g.message=`${selectedCompanion?.name||'对手'} 放了点水。`;}else{const candidates=goCandidates(g).filter(i=>{const tmp={size:g.size,board:g.board.slice(),history:[],captured:g.captured.slice(),turn:2,ko:g.ko,passes:g.passes,over:false,aiThinking:false};return goMove(tmp,i,2);});const legal=candidates.map(index=>({index}));legal.push({index:-1,action:'pass'});const result=await generateBoardCompanionMove({gameType:'围棋',gameSnapshot:{size:g.size,board:g.board,turn:g.turn,captured:g.captured,passes:g.passes},legalMoves:legal,companion:selectedCompanion,settings:getLiveCompanionSettings(g)});if(!active||state.go!==g)return;g.companionSpeech=result.speech?{player:2,text:result.speech}:null;move=Number(result.move.index);if(move===-1){goPass(g);}else if(!goMove(g,move,2))throw new Error('非法棋步');}}else{move=goSimpleAI(g);if(move==null){goPass(g);}else goMove(g,move,2);}saveGo();}catch(error){if(!active||state.go!==g)return;console.warn('[Silly Game] Go companion failed:',error);const move=g.mode==='role'&&g.mercyTurns>0?goPickMercyAI(g):goSimpleAI(g);if(move==null){goPass(g);}else goMove(g,move,2);if(g.mode==='role'&&g.mercyTurns>0)g.mercyTurns=Math.max(0,g.mercyTurns-1);saveGo();}finally{if(active&&state.go===g){g.aiThinking=false;draw();chatCleanup?.refresh?.();}}},180);state.goAiTimer=timer;};
+        const playIndex=index=>{const g=state.go;if(g.over||g.aiThinking)return;if(g.mode!=='pvp'&&g.turn!==1)return;if(goMove(g,index,g.turn)){saveGo();draw();ai();}};board.addEventListener('click',e=>{const c=e.target.closest?.('.go-cell');if(!c)return;playIndex(Number(c.dataset.index));});board.addEventListener('keydown',e=>{const c=e.target.closest?.('.go-cell');if(!c||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();playIndex(Number(c.dataset.index));});paletteSelect.addEventListener('change',()=>{state.go.boardPalette=Object.hasOwn(BOARD_PALETTES,paletteSelect.value)?paletteSelect.value:'qingstone';saveGo();draw();});mode.addEventListener('click',()=>{const next=state.go.mode==='ai'?'role':state.go.mode==='role'?'pvp':'ai';state.go=newGo(state.go.size,next,state.go.boardPalette);state.go.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};saveGo();draw();ai();});undo.addEventListener('click',()=>{const g=state.go;if(g.aiThinking)return;if(g.mode==='pvp')goUndo(g);else if(g.history.length>=2){goUndo(g);goUndo(g);}else goUndo(g);saveGo();draw();});pass.addEventListener('click',()=>{const g=state.go;if(g.over||g.aiThinking)return;goPass(g);saveGo();draw();ai();});reset.addEventListener('click',()=>{const next=state.go.mode,size=state.go.size;state.go=newGo(size,next,state.go.boardPalette);state.go.companion={enabled:next==='role',settings:getCharacterCompanionSettings()};saveGo();draw();ai();});state.cleanup=()=>{active=false;state.go.aiThinking=false;if(state.goAiTimer){window.clearTimeout(state.goAiTimer);state.goAiTimer=null;}chatCleanup?.();saveGo();};draw();ai();
     }
 
 
@@ -8338,8 +8483,30 @@
         return null;
     }
 
+    const SPIDER_STORAGE_KEY = 'silly-game:spider:v1';
+
+    function saveSpider() {
+        const g = state.spider;
+        if (!g || !spiderAudit(g).ok) return;
+        if (!g.won) g.time = Math.max(0, Math.floor((Date.now() - g.startedAt) / 1000));
+        try { gameStorage.setItem(SPIDER_STORAGE_KEY, JSON.stringify({ ...g, selected: null, hint: null })); } catch { /* ignore */ }
+    }
+
+    function loadSpider() {
+        try {
+            const g = JSON.parse(gameStorage.getItem(SPIDER_STORAGE_KEY) || 'null');
+            if (!spiderAudit(g).ok) return null;
+            g.time = Math.max(0, Number(g.time) || 0);
+            g.startedAt = Date.now() - g.time * 1000;
+            g.history = Array.isArray(g.history) ? g.history : [];
+            g.selected = null; g.hint = null;
+            return g;
+        } catch { return null; }
+    }
+
     function renderSpider(body) {
-        state.spider = state.spider || newSpiderGame('one');
+        state.spider = state.spider || loadSpider() || newSpiderGame('one');
+        state.spider.startedAt = Date.now() - (Number(state.spider.time) || 0) * 1000;
         const difficultyBar = el('div', { class: 'stgc-difficulty-bar spider-level-bar' });
         const difficultyLabel = el('span', { class: 'stgc-difficulty-label', text: '模式' });
         const levelSelect = el('select', { class: 'stgc-btn stgc-select', 'aria-label': '蜘蛛纸牌模式' });
@@ -8428,6 +8595,7 @@
         }, 1000);
 
         state.cleanup = () => {
+            saveSpider();
             window.clearInterval(timer);
         };
 
@@ -8458,6 +8626,7 @@
 
         function draw() {
             const current = state.spider;
+            saveSpider();
             tableau.innerHTML = '';
             drawInfo();
 
@@ -8580,7 +8749,7 @@
             if (restore) setRestorePosition(restore.dataset.edge === 'right' ? getViewportSize().width : 0, parseFloat(restore.style.top) || 8);
         });
 
-        // 页面切到后台 / 酒馆刷新或关闭时，再保存一次正在进行的数独。
+        // 切后台、刷新或关闭酒馆时，保存当前游戏并提交原生备份。
         window.addEventListener('pagehide', persistCurrentGame);
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') persistCurrentGame();
@@ -8596,3 +8765,4 @@
         init();
     }
 })();
+

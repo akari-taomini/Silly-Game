@@ -791,6 +791,10 @@
 
     user-select: none;
 
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+
 }
 
 #st-mini-game-center .mine-cell {
@@ -842,6 +846,7 @@
 
 }
 
+@media (hover: hover) and (pointer: fine) {
 #st-mini-game-center .mine-cell:hover:not(.open) {
 
     background: linear-gradient(
@@ -850,6 +855,7 @@
         color-mix(in srgb, var(--mine-accent) 14%, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyBgColor, var(--stgc-browser-surface))) 86%)
     );
 
+}
 }
 
 #st-mini-game-center .mine-cell.open {
@@ -9235,3 +9241,4 @@ n
         max-height: 60%;
     }
 }
+

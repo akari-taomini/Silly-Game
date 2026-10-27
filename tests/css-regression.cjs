@@ -38,4 +38,6 @@ const node=classes=>({tag:'div',classes,attrs:{},parent:panel});
 for(const width of [390,1000]){viewport=width;assert.equal(property(node(['uno-opponent-avatar']),'width'),width===390?'68px':'84px');assert.equal(property(node(['ddz-avatar']),'width'),width===390?'68px':'84px');assert.equal(property(node(['stgc-board-companion-avatar']),'width'),width===390?'80px':'96px');assert.equal(property(node(['uno-color-picker']),'position'),'static');assert.equal(property(node(['ddz-seat']),'position'),'relative');assert.equal(property(node(['ddz-center']),'position'),'relative');}
 const handle={tag:'div',id:'st-mini-game-center-restore',classes:[],attrs:{},parent:null};assert.equal(property(handle,'width'),'18px');assert.equal(property(handle,'height'),'40px');
 console.log('PASS: CSS blocks, theme cascade, controls, candy rules, desktop/mobile avatar sizes, non-overlapping grid positioning and small handle dimensions');
-fs.writeFileSync(path.join(__dirname,'css-test-results.json'),JSON.stringify({passed:true,scope:'Static cascade for targeted selectors; no browser hit-testing or visual rendering',rules:rules.length},null,2));
+fs.mkdirSync(path.join(__dirname,'../artifacts'),{recursive:true});
+fs.writeFileSync(path.join(__dirname,'../artifacts','css-test-results.json'),JSON.stringify({passed:true,scope:'Static cascade for targeted selectors; no browser hit-testing or visual rendering',rules:rules.length},null,2));
+

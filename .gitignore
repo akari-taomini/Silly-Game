@@ -1,0 +1,10 @@
+# Development dependencies and generated reports
+node_modules/
+artifacts/
+playwright-report/
+test-results/
+
+# Local files
+.DS_Store
+Thumbs.db
+*.log

@@ -55,3 +55,4 @@ tests 目录中原有检查脚本与结果属于历史版本，不是 2.3.0 验�
 - https://github.com/Darkatse/TauriTavern/blob/a1855be4a4f8b6ee7cd0374a84dbb3709c3e5375/src/tauri/main/routes/extensions-routes.js
 - https://github.com/Darkatse/TauriTavern/blob/a1855be4a4f8b6ee7cd0374a84dbb3709c3e5375/src/tauri/main/routes/worldinfo-routes.js
 - https://github.com/Darkatse/TauriTavern/blob/a1855be4a4f8b6ee7cd0374a84dbb3709c3e5375/src/tauri/main/routes/character-routes.js
+
