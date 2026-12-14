@@ -1,0 +1,449 @@
+/* ==================== v2.1.7 主题可读性重构 ==================== */
+/* 核心原则：跟随主题也必须保持足够对比度；强制模式则完全固定黑白。 */
+#st-mini-game-center {
+    --stgc-light-bg: #f7f7f7;
+    --stgc-light-surface: #ffffff;
+    --stgc-light-surface-2: #f0f0f0;
+    --stgc-light-text: #111111;
+    --stgc-light-muted: #4b4b4b;
+    --stgc-light-border: #c9c9c9;
+    --stgc-dark-bg: #0b0b0b;
+    --stgc-dark-surface: #151515;
+    --stgc-dark-surface-2: #202020;
+    --stgc-dark-text: #ffffff;
+    --stgc-dark-muted: #d0d0d0;
+    --stgc-dark-border: #5b5b5b;
+}
+/* 默认：跟随酒馆，但把酒馆背景/文字变量压成高对比度的安全表面。 */
+#st-mini-game-center[data-stgc-theme-mode="follow"] {
+    --stgc-bg: color-mix(in srgb, var(--SmartThemeBodyBgColor, #f7f7f7) 94%, var(--SmartThemeBodyColor, #111) 6%);
+    --stgc-surface: color-mix(in srgb, var(--SmartThemeBodyBgColor, #f7f7f7) 92%, var(--SmartThemeBodyColor, #111) 8%);
+    --stgc-surface-2: color-mix(in srgb, var(--SmartThemeBodyBgColor, #f7f7f7) 84%, var(--SmartThemeBodyColor, #111) 16%);
+    --stgc-text: var(--SmartThemeBodyColor, #111111);
+    --stgc-muted: color-mix(in srgb, var(--SmartThemeBodyColor, #111) 68%, transparent);
+    --stgc-border: color-mix(in srgb, var(--SmartThemeBodyColor, #111) 28%, transparent);
+}
+#st-mini-game-center[data-stgc-theme-mode="light"] {
+    --stgc-bg: var(--stgc-light-bg);
+    --stgc-surface: var(--stgc-light-surface);
+    --stgc-surface-2: var(--stgc-light-surface-2);
+    --stgc-text: var(--stgc-light-text);
+    --stgc-muted: var(--stgc-light-muted);
+    --stgc-border: var(--stgc-light-border);
+}
+#st-mini-game-center[data-stgc-theme-mode="dark"] {
+    --stgc-bg: var(--stgc-dark-bg);
+    --stgc-surface: var(--stgc-dark-surface);
+    --stgc-surface-2: var(--stgc-dark-surface-2);
+    --stgc-text: var(--stgc-dark-text);
+    --stgc-muted: var(--stgc-dark-muted);
+    --stgc-border: var(--stgc-dark-border);
+}
+#st-mini-game-center .stgc-panel,
+#st-mini-game-center .stgc-game-panel,
+#st-mini-game-center .stgc-companion-game-panel {
+    background: var(--stgc-surface) !important;
+    background-color: var(--stgc-surface) !important;
+    color: var(--stgc-text) !important;
+    border-color: var(--stgc-border) !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+#st-mini-game-center .stgc-panel::before,
+#st-mini-game-center .stgc-panel::after { opacity: 0 !important; }
+#st-mini-game-center .stgc-panel * { text-shadow: none !important; }
+#st-mini-game-center .stgc-title,
+#st-mini-game-center .stgc-card-name,
+#st-mini-game-center .stgc-game-card,
+#st-mini-game-center .stgc-game-appearance-title,
+#st-mini-game-center .stgc-header,
+#st-mini-game-center .stgc-subtitle,
+#st-mini-game-center .stgc-game-hint,
+#st-mini-game-center .stgc-home-update-text,
+#st-mini-game-center .stgc-extension-note,
+#st-mini-game-center .stgc-game-appearance-note,
+#st-mini-game-center .stgc-appearance-inline-label { color: var(--stgc-text) !important; }
+#st-mini-game-center .stgc-card-desc,
+#st-mini-game-center .stgc-game-hint,
+#st-mini-game-center .stgc-game-appearance-note,
+#st-mini-game-center .stgc-subtitle { color: var(--stgc-muted) !important; opacity: 1 !important; }
+#st-mini-game-center .stgc-btn,
+#st-mini-game-center input,
+#st-mini-game-center select,
+#st-mini-game-center textarea {
+    color: var(--stgc-text) !important;
+    background: var(--stgc-surface-2) !important;
+    border-color: var(--stgc-border) !important;
+}
+#st-mini-game-center .stgc-btn:hover,
+#st-mini-game-center .stgc-btn:focus-visible { filter: brightness(1.08); }
+#st-mini-game-center .stgc-game-card,
+#st-mini-game-center .stgc-game-appearance-settings,
+#st-mini-game-center .stgc-home-update-row { background: var(--stgc-surface-2) !important; border-color: var(--stgc-border) !important; }
+#st-mini-game-center[data-stgc-theme-mode="light"] { color-scheme: light; }
+#st-mini-game-center[data-stgc-theme-mode="dark"] { color-scheme: dark; }
+/* UNO：牌面之外的规则/按钮文字也不再继承透明主题导致的低对比度。 */
+#st-mini-game-center .uno-table,
+#st-mini-game-center .uno-center,
+#st-mini-game-center .uno-opponent-meta,
+#st-mini-game-center .uno-status,
+#st-mini-game-center .uno-message { color: var(--stgc-text) !important; }
+/* v2.2.1: opaque playing surfaces preserve suit colors in every theme. */
+#st-mini-game-center .ddz-card {
+    background: #fff;
+    color: #202124;
+    border-color: #b9bec6;
+    color-scheme: light;
+}
+#st-mini-game-center .ddz-card-red { color: #b4233c; }
+#st-mini-game-center .ddz-card-black { color: #202124; }
+#st-mini-game-center .ddz-card-joker { color: #643ab0; }
+#st-mini-game-center .ddz-card.selected { border-color: #8562bd; outline: 2px solid #8562bd; }
+#st-mini-game-center .spider-card.face-up { color-scheme: light; }
+#st-mini-game-center .uno-card strong { color: var(--uno-dark); }
+#st-mini-game-center .ddz-player-hand { justify-content: flex-start; }
+#st-mini-game-center .ddz-player-hand::before,
+#st-mini-game-center .ddz-player-hand::after { content: ''; flex: 1 0 0px; }
+#st-mini-game-center .uno-deck:disabled { cursor: default; opacity: .65; }
+#st-mini-game-center [hidden] { display: none !important; }
+#st-mini-game-center-restore { cursor: grab; border-left-width: 1px !important; border-radius: 9px !important; }
+#st-mini-game-center-launcher.is-dragging,
+#st-mini-game-center-restore.is-dragging { cursor: grabbing; }
+#st-mini-game-center-launcher:focus-visible,
+#st-mini-game-center-restore:focus-visible { outline: 3px solid #8b72d6; outline-offset: 3px; }
+/* v2.2.3: measured stacks and controls outside the card scroller. */
+#st-mini-game-center .spider-area { --spider-card-step: 32px; --spider-card-height: 78px; isolation: isolate; }
+#st-mini-game-center .spider-column { min-height: max(176px, calc(var(--spider-stack-steps, 0) * var(--spider-card-step) + var(--spider-card-height) + 10px)); }
+#st-mini-game-center .spider-card { height: var(--spider-card-height); }
+#st-mini-game-center .spider-bottom { margin: 0 0 12px; padding: 10px; border: 1px solid var(--stgc-border); border-radius: 10px; background: var(--stgc-surface-2); }
+#st-mini-game-center .spider-stock { min-width: 130px; min-height: 44px; flex-shrink: 0; }
+#st-mini-game-center .spider-status { color: var(--stgc-text); opacity: 1; font-size: 12px; line-height: 1.5; min-width: 0; }
+#st-mini-game-center .spider-help { margin-top: 10px; }
+#st-mini-game-center .spider-card:focus-visible { outline: 3px solid #a578d7; outline-offset: -3px; }
+/* A solid themed companion surface, even with transparent host theme colors. */
+#st-mini-game-center .stgc-panel.stgc-companion-game-panel { background: var(--stgc-surface) !important; background-color: var(--stgc-surface) !important; color: var(--stgc-text) !important; }
+#st-mini-game-center .stgc-companion-hero,
+#st-mini-game-center .stgc-companion-current,
+#st-mini-game-center .stgc-companion-options { background: var(--stgc-surface-2); border: 1px solid var(--stgc-border); }
+#st-mini-game-center .stgc-companion-character-option,
+#st-mini-game-center .stgc-companion-worldbook-entry,
+#st-mini-game-center .stgc-companion-character-option-name,
+#st-mini-game-center .stgc-companion-worldbook-entry-name,
+#st-mini-game-center .stgc-status-text,
+#st-mini-game-center .stgc-game-info,
+#st-mini-game-center .stgc-status-row,
+#st-mini-game-center select.stgc-select option { color: var(--stgc-text) !important; }
+#st-mini-game-center select.stgc-select option { background: var(--stgc-surface); }
+#st-mini-game-center .stgc-companion-character-option-name { flex: 1; min-height: 44px; line-height: 44px; cursor: pointer; }
+#st-mini-game-center .stgc-companion-character-option input[type="checkbox"],
+#st-mini-game-center .stgc-companion-worldbook-entry input[type="checkbox"] { width: 22px; height: 22px; min-width: 22px; flex-shrink: 0; accent-color: #ad7cda; }
+#st-mini-game-center .stgc-companion-worldbook-toggle { min-width: 44px !important; min-height: 44px !important; }
+#st-mini-game-center .stgc-companion-worldbook-entry-name { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+#st-mini-game-center .stgc-companion-row { flex-wrap: wrap; gap: 8px; }
+#st-mini-game-center .stgc-companion-row .stgc-select { min-width: min(190px, 100%); max-width: 100%; }
+#st-mini-game-center .stgc-companion-panel { min-width: 0; }
+#st-mini-game-center .stgc-companion-hero > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+#st-mini-game-center .stgc-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+#st-mini-game-center .stgc-status-row > .stgc-status-text { flex: 1 1 100%; }
+#st-mini-game-center .stgc-status-row > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#st-mini-game-center .stgc-header > button,
+#st-mini-game-center .stgc-game-toolbar > button,
+#st-mini-game-center .stgc-status-row > button,
+#st-mini-game-center .stgc-status-row > select { min-height: 44px; min-width: 44px; }
+#st-mini-game-center .stgc-header > button:focus-visible,
+#st-mini-game-center .stgc-game-toolbar > button:focus-visible,
+#st-mini-game-center .stgc-status-row > button:focus-visible { outline: 2px solid #ae7ae7; outline-offset: 2px; }
+/* v2.2.4: a quiet docked grip; only 12px of its 18px width remains on-screen. */
+#st-mini-game-center-restore {
+    width: 18px !important; height: 40px !important; opacity: .38;
+    border-radius: 0 7px 7px 0 !important; box-shadow: none !important;
+    transition: opacity .15s ease;
+}
+#st-mini-game-center-restore[data-edge="right"] { border-radius: 7px 0 0 7px !important; }
+#st-mini-game-center-restore::before { content: ''; display: block; width: 2px; height: 13px; border-radius: 2px; background: currentColor; }
+#st-mini-game-center-restore:hover,
+#st-mini-game-center-restore:focus-visible,
+#st-mini-game-center-restore.is-dragging { opacity: .95; }
+/* Name/avatar editors use normal flow and persist only on explicit save. */
+#st-mini-game-center .stgc-identity-editor { min-width: 0; grid-column: 1 / -1; flex: 1 0 100%; margin: 6px 0; border: 1px solid var(--stgc-border); border-radius: 10px; background: var(--stgc-surface); color: var(--stgc-text); }
+#st-mini-game-center .stgc-identity-editor > summary { cursor: pointer; padding: 11px 12px; min-height: 44px; font-size: 13px; }
+#st-mini-game-center .stgc-identity-fields { padding: 12px; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: center; }
+#st-mini-game-center .stgc-identity-preview { width: 76px; height: 96px; display: grid; place-items: center; overflow: hidden; background: var(--stgc-surface-2); border: 1px solid var(--stgc-border); border-radius: 12px; font-size: 28px; }
+#st-mini-game-center .stgc-identity-preview img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+#st-mini-game-center .stgc-identity-name-label { display: grid; gap: 8px; min-width: 0; font-size: 13px; }
+#st-mini-game-center .stgc-identity-name-label input { width: 100%; min-width: 0; min-height: 44px; }
+#st-mini-game-center .stgc-identity-actions { display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; }
+#st-mini-game-center .stgc-identity-actions button { min-height: 44px; }
+#st-mini-game-center .stgc-identity-status { grid-column: 1 / -1; font-size: 12px; color: var(--stgc-muted); overflow-wrap: anywhere; }
+#st-mini-game-center .stgc-companion-worldbook-entry { flex-wrap: wrap !important; }
+#st-mini-game-center .stgc-companion-worldbook-entry > .stgc-identity-editor { width: 100%; }
+#st-mini-game-center .stgc-player-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 8px 0; min-width: 0; color: var(--stgc-text); }
+#st-mini-game-center .stgc-player-avatar { width: 48px; height: 60px; flex: 0 0 48px; overflow: hidden; border: 1px solid var(--stgc-border); border-radius: 10px; background: var(--stgc-surface-2); display: grid; place-items: center; font-size: 20px; }
+#st-mini-game-center .stgc-player-avatar-img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+#st-mini-game-center .stgc-player-name { overflow-wrap: anywhere; max-width: 12em; font-size: 14px; }
+/* Three large UNO identities get a whole row; neither faces nor bubbles cover cards. */
+#st-mini-game-center .uno-table {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    grid-template-areas: 'left top right' 'center center center' 'picker picker picker';
+    min-height: 0; gap: 16px 10px; padding: 16px;
+}
+#st-mini-game-center .uno-ai-hand { opacity: 1; writing-mode: horizontal-tb; align-items: flex-start; letter-spacing: normal; min-width: 0; width: 100%; }
+#st-mini-game-center .uno-opponent-player { display: flex; flex-direction: column; width: 100%; gap: 8px; }
+#st-mini-game-center .uno-opponent-avatar { width: 84px; height: 104px; flex: 0 0 104px; max-width: 100%; border: 2px solid #ad89d3; border-radius: 13px; box-shadow: 0 3px 10px #0002; font-size: 28px; color: var(--stgc-text); background: var(--stgc-surface-2); }
+#st-mini-game-center .uno-opponent-avatar-img { object-position: center 25%; }
+#st-mini-game-center .uno-opponent-meta { text-align: center; align-items: center; max-width: 100%; }
+#st-mini-game-center .uno-opponent-meta strong { font-size: 14px; max-width: 100%; }
+#st-mini-game-center .uno-opponent-meta span { font-size: 12px; opacity: .85; }
+#st-mini-game-center .uno-center { width: 100%; min-width: 0; min-height: 160px; gap: 24px; padding: 8px 0 36px; }
+#st-mini-game-center .uno-color-picker { grid-area: picker; position: static; width: 100%; max-width: 100%; transform: none; margin: 0; flex-wrap: wrap; justify-content: center; }
+#st-mini-game-center .uno-color-btn { min-width: 48px; min-height: 44px; }
+/* Opponent seats and the played cards occupy distinct grid rows. */
+#st-mini-game-center .ddz-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'left right' 'center center' 'me me'; gap: 14px; padding: 16px; min-height: 0; }
+#st-mini-game-center .ddz-seat { position: relative; inset: auto; width: 100%; max-width: 100%; transform: none; padding: 12px; background: var(--stgc-surface-2); }
+#st-mini-game-center .ddz-seat-left { grid-area: left; }
+#st-mini-game-center .ddz-seat-right { grid-area: right; }
+#st-mini-game-center .ddz-seat-me { grid-area: me; justify-self: center; width: min(320px, 100%); }
+#st-mini-game-center .ddz-seat.is-current,
+#st-mini-game-center .ddz-seat-me.is-current { transform: none; border-color: #ad89d3; }
+#st-mini-game-center .ddz-seat-head { flex-direction: column; width: 100%; }
+#st-mini-game-center .ddz-seat-me .ddz-seat-head { flex-direction: row; }
+#st-mini-game-center .ddz-avatar { width: 84px; height: 104px; flex: 0 0 104px; border: 2px solid #ad89d3; border-radius: 13px; box-shadow: 0 3px 10px #0002; font-size: 28px; background: var(--stgc-surface); color: var(--stgc-text); }
+#st-mini-game-center .ddz-avatar-img { object-position: center 25%; }
+#st-mini-game-center .ddz-seat-me .ddz-avatar { width: 48px; height: 60px; flex-basis: 48px; }
+#st-mini-game-center .ddz-seat-meta { max-width: 100%; align-items: center; text-align: center; }
+#st-mini-game-center .ddz-seat-name { font-size: 14px; max-width: 100%; }
+#st-mini-game-center .ddz-seat-sub { font-size: 12px; opacity: .85; }
+#st-mini-game-center .ddz-center { position: relative; grid-area: center; inset: auto; transform: none; width: 100%; min-width: 0; padding: 8px; }
+#st-mini-game-center .ddz-move-cards { max-width: 100%; justify-content: flex-start; overflow-x: auto; }
+/* Chess identities have a prominent strip above the board, outside its click area. */
+#st-mini-game-center .stgc-board-companion-header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px; margin-bottom: 12px; background: var(--stgc-surface-2); border: 1px solid var(--stgc-border); border-radius: 14px; }
+#st-mini-game-center .stgc-board-companion-identity { display: flex; flex: 1 1 210px; align-items: center; gap: 12px; min-width: 0; }
+#st-mini-game-center .stgc-board-companion-avatar-wrap { width: 96px; height: 120px; flex: 0 0 96px; }
+#st-mini-game-center .stgc-board-companion-avatar,
+#st-mini-game-center .stgc-board-companion-avatar-fallback { width: 96px !important; height: 120px !important; border-radius: 14px !important; border: 2px solid #ad89d3; box-shadow: 0 3px 12px #0002; object-position: center 25%; }
+#st-mini-game-center .stgc-board-companion-avatar-fallback { font-size: 32px; color: var(--stgc-text); background: var(--stgc-surface); }
+#st-mini-game-center .stgc-board-identity-copy { min-width: 0; flex: 1; }
+#st-mini-game-center .stgc-board-companion-title { display: block; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+#st-mini-game-center .stgc-board-companion-header-actions { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; }
+#st-mini-game-center .stgc-board-companion-switcher { white-space: normal; overflow-wrap: anywhere; }
+#st-mini-game-center .stgc-companion-speech-bubble,
+#st-mini-game-center .uno-opponent-bubble,
+#st-mini-game-center .ddz-seat-speech { position: static; inset: auto; transform: none; width: auto; max-width: 100%; margin-top: 6px; background: var(--stgc-surface); color: var(--stgc-text); animation: none; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
+#st-mini-game-center .stgc-companion-speech-bubble::after,
+#st-mini-game-center .uno-opponent-bubble::after,
+#st-mini-game-center .ddz-seat-speech::after { content: none; }
+#st-mini-game-center .stgc-companion-speech-bubble,
+#st-mini-game-center .uno-opponent-bubble,
+#st-mini-game-center .ddz-seat-speech { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (max-width: 700px) {
+    #st-mini-game-center .uno-table { padding: 10px; gap: 12px 6px; }
+    #st-mini-game-center .uno-opponent-avatar,
+    #st-mini-game-center .ddz-avatar { width: 68px; height: 86px; flex-basis: 86px; }
+    #st-mini-game-center .uno-opponent-meta strong,
+    #st-mini-game-center .ddz-seat-name { font-size: 13px; }
+    #st-mini-game-center .ddz-table { padding: 10px; gap: 10px; }
+    #st-mini-game-center .ddz-seat { padding: 8px; }
+    #st-mini-game-center .stgc-board-companion-header { flex-direction: row; }
+    #st-mini-game-center .stgc-board-companion-avatar-wrap { width: 80px; height: 100px; flex-basis: 80px; }
+    #st-mini-game-center .stgc-board-companion-avatar,
+    #st-mini-game-center .stgc-board-companion-avatar-fallback { width: 80px !important; height: 100px !important; }
+}
+/* v2.2.5 — touch-friendly star selection and crisp water bottles */
+#st-mini-game-center .star-pop-board .star-pop-cell.star-pop-selected {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 4px #26334b, 0 0 0 1px #26334b;
+}
+#st-mini-game-center .water-sort-board {
+    box-sizing: border-box;
+    padding: 18px 6px 12px;
+    gap: 20px 8px;
+    grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+    touch-action: manipulation;
+}
+#st-mini-game-center .water-sort-board .water-tube-wrap {
+    width: 100%;
+    max-width: 76px;
+    gap: 10px;
+}
+#st-mini-game-center .water-sort-board .water-tube {
+    box-sizing: border-box;
+    width: 58px;
+    max-width: calc(100% - 8px);
+    height: 160px;
+    border: 3px solid #60748e;
+    border-top: 5px solid #445a77;
+    border-radius: 9px 9px 20px 20px;
+    background: #edf2f8;
+    box-shadow: 0 0 0 2px #f8fbff, 0 3px 0 2px #26364d;
+    isolation: isolate;
+}
+#st-mini-game-center .water-sort-board .water-tube::before {
+    inset: 4px auto 10px 4px;
+    width: 3px;
+    height: auto;
+    border-radius: 2px;
+    background: rgba(255,255,255,.46);
+}
+#st-mini-game-center .water-sort-board .water-liquid {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    background: var(--water-color);
+    border-top: 2px solid rgba(255,255,255,.92);
+    box-shadow: inset 0 1px 0 rgba(24,36,54,.45);
+    opacity: 1;
+}
+#st-mini-game-center .water-sort-board .water-tube.empty::after {
+    content: "空";
+    color: #445a77;
+    opacity: 1;
+    font: 600 14px/1 system-ui, sans-serif;
+}
+#st-mini-game-center .water-sort-board .water-tube-wrap.selected .water-tube {
+    transform: translateY(-7px);
+    outline: 3px solid #f5b52e;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 7px #26364d;
+}
+#st-mini-game-center .water-sort-board .water-tube-number {
+    min-width: 26px;
+    padding: 3px 7px;
+    border: 1px solid #60748e;
+    border-radius: 6px;
+    background: #edf2f8;
+    color: #182436;
+    text-align: center;
+    font: 700 12px/1.2 system-ui, sans-serif;
+    text-shadow: none;
+    opacity: 1;
+}
+@media (max-width: 600px) {
+    #st-mini-game-center .water-sort-board {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 20px 6px;
+    }
+    #st-mini-game-center .water-sort-board .water-tube {
+        width: 54px;
+        height: 152px;
+    }
+}
+/* v2.3.0 — opt in to the Tauri host viewport/safe-area/IME contract */
+#st-mini-game-center[data-stgc-host="tauri"] {
+    top: var(--stgc-visible-top, 0px) !important;
+    bottom: auto !important;
+    height: min(var(--stgc-visible-height, 100dvh), calc(var(--tt-base-viewport-height, 100dvh) - var(--tt-ime-bottom, 0px))) !important;
+    min-height: 0 !important;
+    padding-top: max(8px, var(--stgc-safe-top, var(--tt-inset-top, env(safe-area-inset-top, 0px))));
+    padding-right: max(8px, var(--stgc-safe-right, var(--tt-inset-right, env(safe-area-inset-right, 0px))));
+    padding-bottom: max(8px, var(--stgc-safe-bottom, var(--tt-inset-bottom, env(safe-area-inset-bottom, 0px))));
+    padding-left: max(8px, var(--stgc-safe-left, var(--tt-inset-left, env(safe-area-inset-left, 0px))));
+}
+#st-mini-game-center[data-stgc-host="tauri"] .stgc-panel {
+    max-height: 100%;
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+#st-mini-game-center[data-stgc-host="tauri"] .stgc-companion-character-grid {
+    max-height: min(46vh, calc(var(--stgc-visible-height, 100dvh) * .46));
+}
+#st-mini-game-center .stgc-speak-control {display:flex!important;align-items:center!important;gap:12px!important;position:relative;z-index:2;pointer-events:auto!important;}
+#st-mini-game-center .stgc-speak-control input[type="checkbox"] {appearance:auto!important;-webkit-appearance:checkbox!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;position:static!important;width:20px!important;height:20px!important;flex:none;cursor:pointer;}
+#st-mini-game-center .stgc-speak-control label {display:inline!important;position:static!important;pointer-events:auto!important;cursor:pointer;flex:1;}
+/* v2.3.2: show all ten Spider columns by default; zoom is explicit. */
+#st-mini-game-center .spider-area {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding-top: 24px;
+}
+#st-mini-game-center .spider-tableau {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: clamp(2px, .5vw, 6px);
+}
+#st-mini-game-center .spider-column { min-width: 0; box-sizing: border-box; }
+#st-mini-game-center .spider-column-label {
+    position: absolute;
+    top: -21px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 11px;
+    line-height: 18px;
+    color: var(--stgc-text);
+    opacity: .7;
+}
+#st-mini-game-center .spider-card {
+    box-sizing: border-box;
+    min-width: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding: 5px 2px;
+}
+#st-mini-game-center .spider-rank { font-size: clamp(10px, 2.2vw, 16px); line-height: 1.2; }
+#st-mini-game-center .spider-suit { font-size: clamp(12px, 3vw, 23px); }
+#st-mini-game-center .spider-inventory {
+    margin: 0 0 8px;
+    color: var(--stgc-text);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+#st-mini-game-center .spider-integrity-error { font-weight: 700; }
+#st-mini-game-center .spider-bottom { flex-wrap: wrap; }
+#st-mini-game-center .spider-enlarged .spider-tableau { min-width: 720px; }
+#st-mini-game-center .spider-enlarged .spider-rank { font-size: 16px; }
+#st-mini-game-center .spider-enlarged .spider-suit { font-size: 23px; }
+/* v2.3.3: phone overview cards keep a 5:7 width/height ratio.
+   Flow layout makes column height follow the cards, without a fixed 78px
+   card height or 176px minimum column. Vertical percentage margins resolve
+   against the column width, matching the card's 140%-of-width height. */
+@media (max-width: 700px) {
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-column {
+        min-height: 0;
+        --spider-card-step: 16px;
+    }
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-card {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 5 / 7;
+        margin: 0;
+        padding: 1px;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-card + .spider-card {
+        margin-top: calc(var(--spider-card-step) - 140%);
+    }
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-rank {
+        font-size: clamp(9px, 2.2vw, 12px);
+        line-height: 1.1;
+    }
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-suit {
+        font-size: clamp(10px, 2.6vw, 16px);
+        line-height: 1;
+    }
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-empty {
+        box-sizing: border-box;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 5 / 7;
+        margin: 0;
+        padding: 0;
+    }
+    #st-mini-game-center .spider-area:not(.spider-enlarged) .spider-card.face-down::after {
+        max-width: 60%;
+        max-height: 60%;
+    }
+}

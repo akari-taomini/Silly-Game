@@ -2,19 +2,21 @@
 
 ## 文件结构
 
-- `manifest.json`：酒馆扩展入口和版本号。
-- `index.js`：可直接加载的运行代码，按宿主兼容、公共功能和各游戏分区组织。`persistCurrentGame` 统一分发存档；`cleanupGame` 在销毁界面前保存。无需构建即可安装。
-- `style.css`：主题与游戏样式。扫雷格子在原位更新；触屏禁用长按选中文字与点击高亮，鼠标悬停效果限于支持悬停的设备。
-- `docs/`：当前玩法条件、兼容说明和 v2.3.4 更新记录。
+- `src/core/catalog.js` 登记每款游戏的入口、旧存档键、保存函数和陪玩需求。
+- `src/core/navigation.js` 与 `session.js` 管理加载、退出和最后一次保存。只有当前界面完成挂载才会写入，迟到的异步加载无法覆盖新界面。
+- `src/core/storage.js` 负责本地读写和可用时的 Tauri 备份。遇到空间不足等错误，当前页优先读内存中的新进度，等待下一次写入成功。
+- `src/games/` 每个文件对应一款游戏。`src/companion/` 管理角色陪玩。`src/ui/` 放置大厅、SVG、悬浮入口和存档界面。`src/styles/` 放置按功能拆分的样式。
+- `tools/build.cjs` 按固定顺序生成 `index.js`、`style.css`。两份产物与源码一并提交，酒馆通过 `manifest.json` 直接加载。版本号在清单、package.json 和 src/core/state.js 中保持一致。
 - `tests/helpers/runtime.cjs`：各回归套件共用的隔离运行环境与 DOM 模拟。
 - `tests/`：通用回归、进度／奖励回归、CSS 检查、蜘蛛规则检查，以及可选浏览器检查。
 - `artifacts/`：本机生成的测试结果，不提交版本库。
 
 ## 命令
 
-Node.js 18 或更新版本可以直接执行无依赖检查：
+用 Node.js 18 或更新版本构建后运行无依赖检查。测试会校验产物与源码是否一致。
 
 ```sh
+npm run build
 npm test
 ```
 
@@ -27,13 +29,15 @@ CHROMIUM_PATH=/usr/bin/chromium npm run test:browser
 
 浏览器套件通过 Playwright 拦截本地测试页面请求，无需启动 HTTP 服务器或连接真实酒馆/API。用 `CHROMIUM_PATH` 指定本机 Chromium 路径。浏览器需要所在环境允许启动子进程及使用本地通信套接字。
 
-## 2.3.4 验证范围
+## 2.4.0 验证范围
 
 - 43 项原有逻辑与 DOM 模拟回归。
 - 35 项新增进度、退出、长按交互与奖励检查，包含 20 个可玩项目在全新运行环境中恢复存档、棋类退出后的异步回包隔离。
 - 7 组蜘蛛规则检查，含随机合法操作牌数守恒。
 - CSS 语法结构与目标选择器层叠检查。
 
-本次执行环境限制 Chromium 本地套接字，未完成真实浏览器验收；浏览器套件已保留，尚不能视为通过。扫雷长按与闪屏仍需在手机酒馆／Tauri WebView 实测。没有连接真实陪玩 API。
+- 58 项 Chromium 测试覆盖 20 款游戏的关闭重开、刷新恢复、独立手动存档写入、窄屏宽度，以及扫雷七档难度适配、标记与视野恢复、手动回读和本地写入失败后重试。
 
-新增游戏时，需在 `persistCurrentGame` 注册存档函数，实现恢复入口，在状态改变或退出时保存，并在玩家达标处调用 `recordGameWin(gameId)`。持续游玩的游戏应显示明确的奖励里程碑。
+浏览器测试使用模拟宿主和触摸输入，未连接真实陪玩 API，也未覆盖手机上的酒馆主题和 Tauri WebView 实机环境。
+
+新增游戏时，在 `src/games/` 实现渲染、序列化与读档逻辑，在 `src/core/catalog.js` 登记并补充 `src/ui/art.js` 的图标。退出时释放事件、计时器和异步任务，保留可序列化的状态给统一保存函数。达标处调用 `recordGameWin(gameId)`，并在测试中加入关闭、重开和刷新场景。

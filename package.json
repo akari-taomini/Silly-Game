@@ -1,12 +1,13 @@
 {
   "name": "silly-game",
-  "version": "2.3.4",
+  "version": "2.4.0",
   "private": true,
   "description": "SillyTavern mini games extension",
   "scripts": {
-    "check": "node --check index.js",
+    "check": "node tools/build.cjs --check && node --check index.js",
     "test": "npm run check && node tests/regression.cjs && node tests/progress-regression.cjs && node tests/css-regression.cjs && node tests/spider-integrity.cjs",
-    "test:browser": "node tests/browser-regression.cjs"
+    "test:browser": "node tests/browser-regression.cjs",
+    "build": "node tools/build.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
