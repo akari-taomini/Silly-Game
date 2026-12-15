@@ -118,6 +118,7 @@ function renderCake(body) {
     const overlayButton = el('button', { class: 'stgc-btn', type: 'button', text: '再来一块' });
     overlay.append(overlayText, overlayButton);
     world.append(stack, floor);
+    sky.innerHTML = patisserieSky();
     scene.append(sky, world, cameraIndicator, overlay);
     top.append(status, reset);
     wrap.append(top, hint, scene);
@@ -137,8 +138,7 @@ function renderCake(body) {
         node.style.left = `${left}px`;
         node.style.bottom = `${bottom}px`;
         node.style.setProperty('--cake-hue', `${350 + (index % 6) * 7}`);
-        node.innerHTML =
-            '<span class="cake-frosting"></span><span class="cake-cream"></span><span class="cake-sprinkle s1"></span><span class="cake-sprinkle s2"></span><span class="cake-sprinkle s3"></span>';
+        node.innerHTML = sponge(index);
         stack.append(node);
         return node;
     }

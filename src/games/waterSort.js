@@ -337,6 +337,7 @@ function renderWaterSort(body) {
                 const liquid = el('div', { class: 'water-liquid' });
                 liquid.style.setProperty('--water-color', WATER_COLORS[colorIndex % WATER_COLORS.length]);
                 liquid.style.bottom = `${layer * 25}%`;
+                liquid.innerHTML = waterGlass(layer);
                 tubeEl.append(liquid);
             });
             if (!tube.length) tubeEl.classList.add('empty');

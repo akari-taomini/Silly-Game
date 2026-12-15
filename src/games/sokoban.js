@@ -273,10 +273,11 @@ function renderSokoban(body) {
                 if (game.px === x && game.py === y) tile.classList.add('player');
 
                 if (box) {
-                    tile.innerHTML = target ? svgTiny('check') : artIcon('sokoban');
+                    tile.innerHTML = crateScene(target ? 'done' : 'crate');
                 } else if (game.px === x && game.py === y) {
-                    tile.innerHTML = artIcon('cat');
-                }
+                    tile.innerHTML = crateScene('player');
+                } else if (target) tile.innerHTML = crateScene('target');
+                else if (game.cells[y][x] === '#') tile.innerHTML = crateScene('wall');
                 board.append(tile);
             }
         }

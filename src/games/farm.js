@@ -171,7 +171,12 @@ function renderFarm(body) {
             if (!plot) {
                 tile.innerHTML =
                     '<span class="farm-plot-icon" aria-hidden="true">' +
-                    svgTiny('plus') +
+                    sprite(
+                        brush('M3 42Q8 30 30 33Q45 27 60 43Q57 55 4 53Z', '#bf8255', '#996040') +
+                            brush('M23 43Q10 43 6 35Q21 32 23 43M20 40Q23 25 39 25Q36 39 20 40', '#84bb6b', '#477c57') +
+                            brush('M45 12V30M36 21H54', 'none', '#87552c', 5),
+                        'sg-sow',
+                    ) +
                     '</span><span class="farm-plot-label">空地</span>';
             } else {
                 const crop = FARM_CROPS[plot.crop];
@@ -181,7 +186,7 @@ function renderFarm(body) {
                 const effectKind = effect?.kind;
                 if (effect && effect.until <= Date.now()) farmEffects.delete(index);
                 const activeEffect = farmEffects.get(index);
-                tile.innerHTML = `<span class="farm-plant-icon farm-crop-${plot.crop} farm-stage-${stage.key}" aria-hidden="true"><span class="farm-plant-art"><span class="farm-plant-leaves"></span><span class="farm-plant-fruit"></span></span></span><span class="farm-plant-name">${crop.name}</span><span class="farm-progress"><span style="width:${progress}%"></span></span><span class="farm-plant-meta">${stage.text} · ${farmFormatTimeLeft(plot)}</span>${activeEffect ? `<span class="farm-action-bubble farm-action-${activeEffect.kind}" aria-hidden="true"><span class="farm-bubble-mark"></span><span>${activeEffect.kind === 'water' ? '水' : '肥'}</span></span>` : ''}`;
+                tile.innerHTML = `<span class="farm-plant-icon farm-crop-${plot.crop} farm-stage-${stage.key}" aria-hidden="true">${seedArt(plot.crop, stage.key)}</span><span class="farm-plant-name">${crop.name}</span><span class="farm-progress"><span style="width:${progress}%"></span></span><span class="farm-plant-meta">${stage.text} · ${farmFormatTimeLeft(plot)}</span>${activeEffect ? `<span class="farm-action-bubble farm-action-${activeEffect.kind}" aria-hidden="true"><span class="farm-bubble-mark"></span><span>${activeEffect.kind === 'water' ? '水' : '肥'}</span></span>` : ''}`;
                 if (plot.watered) tile.classList.add('watered');
                 if (plot.fertilized) tile.classList.add('fertilized');
                 if (stage.key === 'ripe') tile.classList.add('ripe');

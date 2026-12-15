@@ -297,7 +297,7 @@ function renderGomoku(body) {
     const draw = () => {
         const game = state.gomoku;
         saveGomoku();
-        board.innerHTML = '';
+        board.innerHTML = intersectionGrid(GOMOKU_SIZE);
         board.dataset.palette = game.boardPalette;
         board.style.gridTemplateColumns = `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))`;
         board.style.gridTemplateRows = `repeat(${GOMOKU_SIZE}, minmax(0, 1fr))`;
@@ -309,7 +309,8 @@ function renderGomoku(body) {
             });
             if (game.board[index] === 1) cell.classList.add('black');
             else if (game.board[index] === 2) cell.classList.add('white');
-            if (index === 112) cell.classList.add('center-star');
+            if (game.board[index]) cell.innerHTML = goStone(game.board[index]);
+            if ([48, 56, 112, 168, 176].includes(index)) cell.classList.add('center-star');
             cell.dataset.index = String(index);
             board.append(cell);
         }

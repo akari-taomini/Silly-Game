@@ -131,7 +131,11 @@ function render15Puzzle(body) {
             ? `🎉 完成！${formatTime(g.time)} · ${g.moves} 步`
             : `${g.size}×${g.size} · ${formatTime(Math.floor((Date.now() - g.startedAt) / 1000))} · ${g.moves} 步`;
         g.board.forEach((v, i) => {
-            const tile = el('div', { class: `puzzle15-tile${v === 0 ? ' empty' : ''}`, text: v ? String(v) : '' });
+            const tile = el('div', {
+                class: `puzzle15-tile${v === 0 ? ' empty' : ''}`,
+                html: v ? numberTile(v, true) : '',
+                'aria-label': v ? String(v) : '空格',
+            });
             if (v)
                 tile.addEventListener('click', () => {
                     const zero = g.board.indexOf(0);

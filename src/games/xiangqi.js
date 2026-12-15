@@ -457,7 +457,10 @@ function renderXiangqi(body) {
                 const p = g.board[y][x];
                 if (p)
                     c.append(
-                        el('span', { class: `xiangqi-piece ${xqColor(p) === 1 ? 'red' : 'black'}`, text: XQ_GLYPH[p] }),
+                        el('span', {
+                            class: `xiangqi-piece ${xqColor(p) === 1 ? 'red' : 'black'}`,
+                            html: woodDisc() + '<b>' + XQ_GLYPH[p] + '</b>',
+                        }),
                     );
                 if (g.selected && g.selected.x === x && g.selected.y === y) c.classList.add('selected');
                 if (legalMoves.some((m) => m.x === x && m.y === y)) {

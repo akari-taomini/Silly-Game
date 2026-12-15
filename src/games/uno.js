@@ -268,7 +268,8 @@ function renderUno(body) {
         }),
         colorPicker = el('div', { class: 'uno-color-picker', hidden: true }),
         centerNotice = el('div', { class: 'uno-center-notice' });
-    deckBtn.innerHTML = '<span class="uno-deck-mark">UNO</span>';
+    deckBtn.innerHTML = deckBack();
+    deckBtn.setAttribute('aria-label', '摸牌');
     const topArea = el('div', { class: 'uno-top-area' });
     topArea.append(topAI);
     deckArea.append(deckLabel, deckBtn);
@@ -307,6 +308,7 @@ function renderUno(body) {
             class: `uno-card ${card.color}${isPlayable ? ' playable' : ''}${clickable && !isPlayable ? ' unplayable' : ''}`,
             type: 'button',
         });
+        node.innerHTML = orbitArt();
         node.append(
             el('span', { class: 'uno-card-corner', text: cardText(card) }),
             el('strong', { text: cardText(card) }),

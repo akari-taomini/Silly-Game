@@ -23,6 +23,9 @@ const modules = [
     'core/catalog',
     'core/session',
     'ui/art',
+    'ui/sprites',
+    'ui/orchard',
+    'ui/patisserie',
     'ui/launcher',
     'ui/home',
     'ui/lobby',
@@ -52,7 +55,7 @@ asset('index.js', code);
 asset(
     'style.css',
     banner +
-        ['base', 'tables', 'companion', 'theme', 'arcade']
+        ['base', 'tables', 'companion', 'theme', 'arcade', 'pieces']
             .map((n) => '/* ' + n + ' */\n' + read('src/styles/' + n + '.css').trimEnd())
             .join('\n\n') +
         '\n',

@@ -213,7 +213,8 @@ function render2048(body) {
         game.board.forEach((value) => {
             const cell = el('div', { class: 'tile-2048' });
             if (value) {
-                cell.textContent = String(value);
+                cell.innerHTML = numberTile(value, false);
+                cell.setAttribute('aria-label', String(value));
                 cell.dataset.v = String(value);
             }
             board.append(cell);

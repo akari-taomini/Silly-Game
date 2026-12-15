@@ -564,6 +564,107 @@ const games = [
         await page.waitForFunction((x) => test.state.cake.current.left !== x, start, { timeout: 2000 });
         assert.ok(await page.locator('.cake-status').isVisible());
     });
+    await test('Mines + scale survives restart, X, launcher, lobby, switching levels and full reload', async () => {
+        await fresh('mines');
+        await page.locator('[data-difficulty=expert]').tap();
+        const cell = page.locator('.mine-cell').first();
+        const base = (await cell.boundingBox()).width;
+        for (let i = 0; i < 6; i++) await page.locator('[title="放大视野"]').tap();
+        const verify = async () => {
+            assert.equal(await page.locator('.mine-zoom-text').textContent(), '250%');
+            assert.ok(Math.abs((await cell.boundingBox()).width - base * 2.5) < 0.25);
+            assert.equal(
+                await page.evaluate(() => JSON.parse(localStorage.getItem('st-mini-game-center:mines-v2')).view.zoom),
+                2.5,
+            );
+        };
+        await verify();
+        await page.locator('.stgc-game-toolbar button').tap();
+        await verify();
+        await page.evaluate(() => document.querySelector('.mine-viewport').scrollTo(125, 155));
+        await page.locator('[aria-label="关闭 Silly Game"]').tap();
+        await page.locator('#st-mini-game-center-launcher').tap();
+        await verify();
+        assert.deepEqual(await page.locator('.mine-viewport').evaluate((v) => [v.scrollLeft, v.scrollTop]), [125, 155]);
+        await page.locator('[title="返回 Silly Game"]').tap();
+        await page.locator('.sg-tile[data-game=mines]').tap();
+        await verify();
+        await page.locator('[data-difficulty=beginner]').tap();
+        assert.equal(await page.locator('.mine-zoom-text').textContent(), '100%');
+        await page.locator('[data-difficulty=expert]').tap();
+        await verify();
+        await page.reload();
+        await page.evaluate(() => test.openCenter());
+        await page.locator('.sg-hero').tap();
+        await verify();
+        await page.locator('[title="缩放到整盘可见"]').tap();
+        await page.evaluate(() => {
+            test.closeCenter();
+            test.openCenter();
+        });
+        assert.equal(await page.locator('.mine-zoom-text').textContent(), '100%');
+    });
+    await test('Two-finger zoom resizes the board without opening a cell and survives reopening', async () => {
+        await fresh('mines');
+        const session = await context.newCDPSession(page);
+        const box = await page.locator('.mine-board').boundingBox();
+        const fingers = (d) =>
+            [-1, 1].map((sign, i) => ({ x: box.x + box.width / 2 + sign * d, y: box.y + box.height / 2, id: i + 1 }));
+        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(40) });
+        for (const d of [50, 60, 70, 80])
+            await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(d) });
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await session.detach();
+        await page.waitForTimeout(500);
+        assert.equal(await page.locator('.mine-zoom-text').textContent(), '200%');
+        assert.equal(await page.locator('.mine-cell:is(.flagged,.open)').count(), 0);
+        await page.evaluate(() => {
+            test.closeCenter();
+            test.openCenter();
+        });
+        assert.equal(await page.locator('.mine-zoom-text').textContent(), '200%');
+        assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+    });
+    await test('Every game renders artwork in its play area, independent of the header icon', async () => {
+        await fresh('mines');
+        const art = {
+            mines: '.sg-digit',
+            2048: '.sg-tile-number',
+            puzzle15: '.sg-tile-number',
+            sokoban: '.sg-warehouse',
+            sudoku: '.sg-ink',
+            go: '.sg-lines',
+            gomoku: '.sg-lines',
+            chess: '.sg-carving',
+            xiangqi: '.sg-wood',
+            waterSort: '.sg-liquid',
+            farm: '.sg-crop',
+            cake: '.sg-slice',
+            starPop: '.sg-pop',
+            linkMatch: '.sg-link',
+            match3: '.sg-gummy',
+            shikaku: '.sg-number',
+            spider: '.sg-back',
+            uno: '.sg-orbit',
+            doudizhu: '.sg-back',
+            tetris: 'canvas',
+        };
+        for (const [id] of games) {
+            await page.evaluate((id) => test.openGame(id), id);
+            if (id === 'mines') await page.locator('.mine-cell').nth(40).tap();
+            const target = page.locator('.stgc-game-body ' + art[id]).first();
+            assert.ok(await target.isVisible(), id);
+            const rect = await target.boundingBox();
+            assert.ok(rect.width >= 4 && rect.height >= 4, id);
+            if (id === 'go' || id === 'gomoku') {
+                await page
+                    .locator('.' + id + '-cell')
+                    .first()
+                    .tap();
+                assert.ok(await page.locator('.sg-stone').first().isVisible(), id);
+            }
+        }
+    });
     assert.deepEqual(errors, [], 'No uncaught browser errors');
     fs.mkdirSync(path.join(root, 'artifacts'), { recursive: true });
     fs.writeFileSync(

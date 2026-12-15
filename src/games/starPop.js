@@ -254,6 +254,7 @@ function renderStarPop(body) {
                     'aria-label': v < 0 ? '空位' : `${STARPOP_COLORS[v]}星星`,
                 });
                 if (v >= 0) {
+                    cell.innerHTML = popArt(v);
                     cell.setAttribute('aria-pressed', 'false');
                     cell.addEventListener('click', (event) => {
                         event.preventDefault();

@@ -347,7 +347,11 @@ function renderShikaku(body) {
                 const region = coveredCell(r, c);
                 if (region) cell.classList.add('filled');
                 if (game.clues[r][c]) {
-                    const clue = el('span', { class: 'shikaku-clue', text: String(game.clues[r][c]) });
+                    const clue = el('span', {
+                        class: 'shikaku-clue',
+                        html: numeral(game.clues[r][c]),
+                        'aria-label': String(game.clues[r][c]),
+                    });
                     cell.append(clue);
                     if (region && shikakuRegionValid(game, region)) cell.classList.add('valid-region');
                 }

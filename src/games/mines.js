@@ -160,6 +160,24 @@ function minesToggleFlag(index) {
 
 const GAME_MINES_STORAGE_KEY = 'st-mini-game-center:mines-v2';
 
+// View preferences survive replacement of a board, including a first move not yet made.
+const MINES_ZOOM_KEY = 'silly-game:mines-zoom:v1';
+function mineScale(value) {
+    return Number.isFinite(value) ? Math.max(1, Math.min(5, value)) : 1;
+}
+function savedScale(s) {
+    return mineScale(s.view?.zoom ?? readRecord(MINES_ZOOM_KEY)?.[s.difficulty]);
+}
+function storeScale(s) {
+    const prefs = readRecord(MINES_ZOOM_KEY) || {};
+    if (prefs[s.difficulty] === s.view.zoom) return;
+    prefs[s.difficulty] = s.view.zoom;
+    // A full site quota is also handled by the main board save and its in-page draft.
+    try {
+        gameStorage.setItem(MINES_ZOOM_KEY, JSON.stringify(prefs));
+    } catch {}
+}
+
 function saveMines() {
     const s = state.mines;
     if (!s) return;
@@ -228,7 +246,20 @@ function renderMinesweeper(body) {
     // 首次使用默认“新手”9×9；已有存档则恢复上次的棋盘。
     state.mines = loadMines() || createMinesweeper('beginner');
 
-    let mineZoom = Math.min(5, Math.max(1, Number(state.mines.view?.zoom) || 1));
+    let mineZoom = savedScale(state.mines);
+    state.mines.view = { x: 0.5, y: 0.5, ...state.mines.view, zoom: mineZoom };
+    let disposed = false;
+    function newRound(id) {
+        cancelLongPress();
+        suppressedClick = null;
+        const s = createMinesweeper(id);
+        if (id !== state.mines.difficulty) mineZoom = savedScale(s);
+        state.mines = s;
+        s.view = { zoom: mineZoom, x: 0.5, y: 0.5 };
+        draw();
+        layoutBoard();
+        saveMines();
+    }
     let mineCellSize = 32;
     function mayRestart() {
         const s = state.mines;
@@ -251,12 +282,7 @@ function renderMinesweeper(body) {
         btn.dataset.difficulty = id;
         btn.addEventListener('click', () => {
             if (state.mines.difficulty === id || !mayRestart()) return;
-            cancelLongPress();
-            state.mines = createMinesweeper(id);
-            mineZoom = 1;
-            draw();
-            centerMineView();
-            saveMines();
+            newRound(id);
         });
         difficultyBar.append(btn);
     }
@@ -271,13 +297,7 @@ function renderMinesweeper(body) {
     modeBtn.setAttribute('title', '切换标记模式');
     resetBtn.addEventListener('click', () => {
         if (!mayRestart()) return;
-        cancelLongPress();
-
-        state.mines = createMinesweeper(state.mines.difficulty);
-        mineZoom = 1;
-        draw();
-        centerMineView();
-        saveMines();
+        newRound(state.mines.difficulty);
     });
 
     modeBtn.addEventListener('click', (event) => {
@@ -326,14 +346,9 @@ function renderMinesweeper(body) {
         mineViewport.scrollBy({ left: dx * mineStep(), top: dy * mineStep(), behavior: 'smooth' });
     }
 
-    function centerMineView() {
-        const maxLeft = Math.max(0, mineViewport.scrollWidth - mineViewport.clientWidth);
-        const maxTop = Math.max(0, mineViewport.scrollHeight - mineViewport.clientHeight);
-        mineViewport.scrollTo({ left: maxLeft / 2, top: maxTop / 2, behavior: 'smooth' });
-    }
-
     // Store a logical centre so a change in screen width doesn't shift the selected area.
     function rememberView() {
+        if (disposed || !mineViewport.clientWidth || !mineViewport.clientHeight) return;
         const axis = (offset, span, full) => (full > span ? (offset + span / 2) / full : 0.5);
         state.mines.view = {
             zoom: mineZoom,
@@ -342,6 +357,7 @@ function renderMinesweeper(body) {
         };
     }
     function layoutBoard() {
+        if (disposed) return;
         const s = state.mines;
         const w = mineViewport.clientWidth || 320;
         const h = mineViewport.clientHeight || w;
@@ -361,7 +377,9 @@ function renderMinesweeper(body) {
     }
     function setMineZoom(nextZoom) {
         rememberView();
-        mineZoom = Math.max(1, Math.min(5, nextZoom));
+        mineZoom = mineScale(nextZoom);
+        state.mines.view.zoom = mineZoom;
+        storeScale(state.mines);
         layoutBoard();
         rememberView();
         saveMines();
@@ -405,6 +423,50 @@ function renderMinesweeper(body) {
         touchGesture = null;
     };
 
+    // Pinching the board changes its own scale. Single finger scrolling stays native.
+    let pinch = null;
+    const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    function startPinch(e) {
+        if (e.touches.length !== 2) return;
+        cancelLongPress();
+        if (e.cancelable) e.preventDefault();
+        const [a, b] = e.touches;
+        const rect = board.getBoundingClientRect();
+        pinch = {
+            zoom: mineZoom,
+            distance: Math.max(1, distance(e.touches)),
+            x: ((a.clientX + b.clientX) / 2 - rect.left) / rect.width,
+            y: ((a.clientY + b.clientY) / 2 - rect.top) / rect.height,
+        };
+    }
+    function movePinch(e) {
+        if (!pinch || e.touches.length !== 2) return;
+        if (e.cancelable) e.preventDefault();
+        const [a, b] = e.touches;
+        const next = mineScale(Math.round((100 * pinch.zoom * distance(e.touches)) / pinch.distance) / 100);
+        if (next === mineZoom) return;
+        mineZoom = next;
+        state.mines.view.zoom = mineZoom;
+        layoutBoard();
+        const rect = mineViewport.getBoundingClientRect();
+        mineViewport.scrollLeft = pinch.x * board.offsetWidth - ((a.clientX + b.clientX) / 2 - rect.left);
+        mineViewport.scrollTop = pinch.y * board.offsetHeight - ((a.clientY + b.clientY) / 2 - rect.top);
+        rememberView();
+    }
+    function finishPinch() {
+        if (!pinch) return;
+        pinch = null;
+        rememberView();
+        storeScale(state.mines);
+        saveMines();
+    }
+    const pinchEvents = {
+        touchstart: startPinch,
+        touchmove: movePinch,
+        touchend: finishPinch,
+        touchcancel: finishPinch,
+    };
+    for (const [type, fn] of Object.entries(pinchEvents)) mineViewport.addEventListener(type, fn, { passive: false });
     const onPointerDown = (event) => {
         const cell = event.target.closest?.('.mine-cell');
         if (!cell || !board.contains(cell)) return;
@@ -522,6 +584,9 @@ function renderMinesweeper(body) {
         if (!observer) window.removeEventListener('resize', layoutBoard);
         mineViewport.removeEventListener('scroll', rememberView);
         rememberView();
+        for (const [type, fn] of Object.entries(pinchEvents)) mineViewport.removeEventListener(type, fn);
+        finishPinch();
+        disposed = true;
         cancelLongPress();
         window.clearInterval(tick);
         board.removeEventListener('pointerdown', onPointerDown);
@@ -551,7 +616,7 @@ function renderMinesweeper(body) {
         mineCounter.innerHTML =
             svgTiny('bomb') + Math.max(0, s.mineCount - s.flags) + '<small>' + s.size + ' × ' + s.size + '</small>';
         hint.textContent =
-            status || (s.mode === 'flag' ? '标记中 · 点格子插旗，再点一次取消' : '长按或右键插旗 · 点数字展开周围格子');
+            status || (s.mode === 'flag' ? '标记中 · 点格子插旗，再点一次取消' : '长按插旗 · 点数字展开 · 双指缩放');
         modeBtn.classList.toggle('active', s.mode === 'flag');
         modeBtn.setAttribute('aria-pressed', String(s.mode === 'flag'));
         board.classList.toggle('flag-mode', s.mode === 'flag');
@@ -582,13 +647,13 @@ function renderMinesweeper(body) {
             delete btn.dataset.n;
             btn.setAttribute('aria-label', cell.open ? (cell.mine ? '地雷' : `周围 ${cell.count} 个雷`) : '未翻开');
             if (cell.flag && !cell.open) {
-                btn.innerHTML = svgTiny('flag');
+                btn.innerHTML = digArt('flag');
                 btn.classList.add('flagged');
                 btn.setAttribute('aria-label', '已标记');
             } else if (cell.open && cell.mine) {
-                btn.innerHTML = svgTiny('bomb');
+                btn.innerHTML = digArt('bomb');
             } else if (cell.open && cell.count > 0) {
-                btn.textContent = String(cell.count);
+                btn.innerHTML = numeral(cell.count, 'sg-digit');
                 btn.dataset.n = String(cell.count);
             }
         });

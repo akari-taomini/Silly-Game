@@ -350,7 +350,7 @@ function renderGo(body) {
     const draw = () => {
         const g = state.go,
             size = g.size;
-        cellsLayer.innerHTML = '';
+        cellsLayer.innerHTML = intersectionGrid(size);
         board.style.setProperty('--go-size', String(size));
         board.style.setProperty('--go-step', `calc(100% / ${size - 1})`);
         board.dataset.size = String(size);
@@ -372,6 +372,7 @@ function renderGo(body) {
             const c = el('div', { class: 'go-cell', role: 'button', tabindex: '0' });
             if (g.board[i] === 1) c.classList.add('black');
             if (g.board[i] === 2) c.classList.add('white');
+            if (g.board[i]) c.innerHTML = goStone(g.board[i]);
             if (stars.has(i)) c.classList.add('star');
             c.dataset.index = String(i);
             c.setAttribute('aria-label', `第 ${Math.floor(i / size) + 1} 行，第 ${(i % size) + 1} 列`);

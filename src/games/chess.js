@@ -532,7 +532,8 @@ function renderChess(body) {
                     c.append(
                         el('span', {
                             class: `chess-piece ${chessColor(p) === 1 ? 'light' : 'dark-piece'}`,
-                            text: CHESS_GLYPH[p],
+                            html: carving(p),
+                            'aria-label': (chessColor(p) === 1 ? '白' : '黑') + CHESS_GLYPH[p],
                         }),
                     );
                 if (g.selected && chessLegalMoves(g, g.selected.x, g.selected.y).some((m) => m.x === x && m.y === y))

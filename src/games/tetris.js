@@ -332,6 +332,28 @@ function renderTetris(body) {
             roundedRect(px, py, size, size, Math.min(4, cellSize * 0.12));
             ctx.fillStyle = shine;
             ctx.fill();
+            // Four facets on each block and a bright reflected edge.
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.scale(size / 20, size / 20);
+            ctx.fillStyle = 'rgba(255,255,255,.33)';
+            ctx.beginPath();
+            ctx.moveTo(1, 1);
+            ctx.lineTo(19, 1);
+            ctx.lineTo(15, 5);
+            ctx.lineTo(5, 5);
+            ctx.lineTo(1, 18);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(26,12,66,.24)';
+            ctx.beginPath();
+            ctx.moveTo(2, 19);
+            ctx.lineTo(15, 15);
+            ctx.lineTo(19, 3);
+            ctx.lineTo(19, 19);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.65)';
+            ctx.fillRect(3, 3, 5, 1.5);
+            ctx.restore();
         }
     }
 
@@ -360,9 +382,13 @@ function renderTetris(body) {
         if (g.current && !g.over) {
             const interval = Math.max(70, 800 - (g.level - 1) * 60);
             const elapsed = Math.max(0, now - (g.lastDropAt || now));
-            const canFall = tetrisCanPlace(g, g.current, 0, 1);
+            const offsets = tetrisCells(g.current);
+            let fall = 0;
+            while (offsets.every(([x, y]) => g.board[g.current.y + y + fall + 1]?.[g.current.x + x] === 0)) fall++;
+            if (fall > 1) for (const [x, y] of offsets) drawBlock(g.current.x + x, g.current.y + y + fall, color, true);
+            const canFall = fall > 0;
             const frac = canFall ? Math.min(0.92, elapsed / interval) : 0;
-            for (const [x, y] of tetrisCells(g.current)) {
+            for (const [x, y] of offsets) {
                 const dx = g.current.x + x,
                     dy = g.current.y + y + frac;
                 if (dy >= -1 && dy < 20) drawBlock(dx, dy, blockColors[g.current.type] || color, false);

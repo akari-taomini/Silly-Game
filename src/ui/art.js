@@ -257,21 +257,27 @@ function linkArt(type) {
             ring: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8',
             sun: 'M12 1 15 7 22 9 17 14 18 22 12 18 6 22 7 14 2 9 9 7Z',
         }[type] || '';
-    return (
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="' +
-        shape +
-        '"/></svg>'
-    );
-}
-
-function seedArt(id) {
-    const shapes = {
-        carrot: '<path fill="#ff9a50" d="M12 45Q18 6 36 21T12 45Z"/><path d="M33 19Q32 4 38 7L39 14Q48 3 49 11L43 17Q56 20 49 23L39 24Z" fill="#71bf82"/><path d="M18 30l6 3m1-11 5 4"/>',
-        potato: '<path fill="#ffd292" d="M13 17Q39 1 46 23T20 44Q1 42 13 17Z"/><path d="M17 24l3-3m13 2h3m-14 9 1 2m12 2h2"/>',
+    const lines = {
+        circle: 'M6 11Q7 6 12 6',
+        diamond: 'M12 5L9 12H15L12 19',
+        square: 'M7 11V7H12',
+        triangle: 'M7 17L12 8',
+        heart: 'M5 11Q4 6 9 8',
+        moon: 'M5 9Q3 14 8 17',
+        bolt: 'M14 4L11 9',
+        leaf: 'M7 16L14 9',
+        flower: 'M10 12H14M12 10V14',
+        gem: 'M7 8L9 5H15L17 8',
+        ring: 'M5 12Q5 6 12 5',
+        sun: 'M8 11L12 8',
     };
-    return shapes[id]
-        ? '<svg viewBox="0 0 56 52" width="40" height="35" fill="none" stroke="#614252" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' +
-              shapes[id] +
-              '</svg>'
-        : '';
+    return sprite(
+        '<path d="' +
+            shape +
+            '" fill-rule="evenodd" fill="#fff9e6" stroke="#613c64" stroke-width="1.2"/>' +
+            brush(lines[type] || '', 'none', 'var(--tile-low)', 2.1),
+        'sg-link',
+        24,
+        24,
+    );
 }

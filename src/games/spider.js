@@ -533,9 +533,9 @@ function renderSpider(body) {
                     button.style.setProperty('--card-offset', `calc(${index} * var(--spider-card-step))`);
                     button.style.zIndex = String(index + 1);
                     if (card.faceUp) {
-                        button.innerHTML = `<span class="spider-rank">${card.rank === 1 ? 'A' : card.rank === 11 ? 'J' : card.rank === 12 ? 'Q' : card.rank === 13 ? 'K' : card.rank}</span><span class="spider-suit">${card.suit}</span>`;
+                        button.innerHTML = `<span class="spider-rank">${card.rank === 1 ? 'A' : card.rank === 11 ? 'J' : card.rank === 12 ? 'Q' : card.rank === 13 ? 'K' : card.rank}</span><span class="spider-suit">${pipArt(card.suit)}</span>`;
                         button.dataset.suit = card.suit;
-                    }
+                    } else button.innerHTML = deckBack();
                     button.addEventListener('click', () => {
                         current.hint = null;
                         spiderClickCard(col, index);

@@ -653,7 +653,7 @@ function renderDoudizhu(body) {
     function makeMiniBacks(count) {
         const wrap = el('div', { class: 'ddz-mini-backs' });
         const n = Math.min(5, Math.max(1, Math.ceil((count || 0) / 4)));
-        for (let i = 0; i < n; i++) wrap.append(el('span', { class: 'ddz-mini-back' }));
+        for (let i = 0; i < n; i++) wrap.append(el('span', { class: 'ddz-mini-back', html: deckBack() }));
         return wrap;
     }
     function drawSeat(target, p) {
@@ -699,7 +699,7 @@ function renderDoudizhu(body) {
             class: `ddz-card ddz-card-${suitClass(card)} ${selected.has(index) ? 'selected' : ''}`,
             type: 'button',
         });
-        node.innerHTML = `<span class="ddz-card-corner"><b>${rank}</b><i>${suit}</i></span><strong class="ddz-card-center">${rank}${suit}</strong><span class="ddz-card-corner ddz-card-corner-bottom"><b>${rank}</b><i>${suit}</i></span>`;
+        node.innerHTML = `<span class="ddz-card-corner"><b>${rank}</b><i>${suit}</i></span><strong class="ddz-card-center">${pipArt(suit)}</strong><span class="ddz-card-corner ddz-card-corner-bottom"><b>${rank}</b><i>${suit}</i></span>`;
         if (clickable) {
             node.addEventListener('click', () => {
                 if (g.phase !== 'play' || g.current !== 0 || g.over) return;

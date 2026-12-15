@@ -406,7 +406,7 @@ function renderSudoku(body) {
             if (col === 2 || col === 5) cell.classList.add('box-right');
             if (row === 2 || row === 5) cell.classList.add('box-bottom');
 
-            if (value) cell.textContent = String(value);
+            if (value) cell.innerHTML = numeral(value, 'sg-ink');
             cell.addEventListener('click', () => {
                 game.selected = index;
                 draw();

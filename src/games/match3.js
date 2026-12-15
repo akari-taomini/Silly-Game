@@ -643,7 +643,7 @@ function match3CandyLabel(tile) {
 }
 function makeMatch3CandyArt(tile) {
     const art = el('span', { class: 'match3-candy-art', 'aria-hidden': 'true' });
-    art.append(el('span', { class: 'match3-candy-shape' }), el('span', { class: 'match3-candy-shine' }));
+    art.append(el('span', { class: 'match3-candy-shape', html: candyArt(tile.type) }));
     const layers = [
         ['jelly', 'match3-jelly-layer'],
         ['ice', 'match3-ice-layer'],
