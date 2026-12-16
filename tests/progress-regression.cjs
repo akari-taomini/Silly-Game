@@ -12,10 +12,49 @@ const games=[
     ['starPop','score',123],['linkMatch','score',123],['shikaku','seconds',123],
     ['chess','difficulty','easy'],['xiangqi','difficulty','easy'],['uno','message','存档检查'],
     ['doudizhu','message','存档检查'],['match3','score',123],
+    ['snake','speed',2],['pairs','moves',12],
 ];
 async function open(id){const r=createRuntime();await r.api.openCenter();await r.api.openGame(id);return r;}
 const plain=value=>JSON.parse(JSON.stringify(value));
 (async()=>{
+await test('Snake may enter the vacating tail, but cannot cross its body or wrap a row',async()=>{
+    const r=await open('snake'),{snakeStep}=r.api;
+    const g=r.api.state.snake;
+    g.body=[17,18,34,33];g.fruit=7;
+    snakeStep(g,1);
+    assert.deepEqual(plain(g.body),[33,17,18,34]);
+    assert.equal(g.over,false);
+    g.body=[17,18,34,33,32];
+    snakeStep(g,1);
+    assert.equal(g.over,true);
+    g.over=false;g.body=[15,14,13,12];
+    snakeStep(g,0);
+    assert.equal(g.over,true);
+    assert.equal(g.body[0],15);
+    r.api.closeCenter();
+});
+await test('Snake awards pear at ten apples and terminates on the final free cell',async()=>{
+    const r=await open('snake'),{snakeStep,farmIsUnlocked}=r.api;
+    const g=r.api.state.snake;
+    g.body=Array.from({length:12},(_,i)=>11-i);g.fruit=12;
+    snakeStep(g,0);
+    assert.equal(farmIsUnlocked('pear'),false);
+    assert(!g.body.includes(g.fruit));
+    g.fruit=13;
+    snakeStep(g,0);
+    assert.equal(farmIsUnlocked('pear'),true);
+    assert.equal(g.over,false);
+    g.body=Array.from({length:255},(_,i)=>{
+        const n=254-i, row=Math.floor(n/16);
+        return 16*row+(row%2?15-n%16:n%16);
+    });
+    g.fruit=240;
+    snakeStep(g,2);
+    assert.equal(g.body.length,256);
+    assert.equal(g.fruit,null);
+    assert.equal(g.over,true);
+    r.api.closeCenter();
+});
 for(const [id,field,value] of games)await test(`${id}: closing then loading in a fresh runtime restores progress`,async()=>{
     const r=await open(id),key=id==='2048'?'game2048':id;
     r.api.state[key][field]=value;

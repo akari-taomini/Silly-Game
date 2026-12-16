@@ -1063,3 +1063,119 @@
 #st-mini-game-center[data-stgc-theme-mode='dark'] .mine-board button.mine-cell.mine {
     background: #ffa7b2 !important;
 }
+
+/* Orchard games */
+#st-mini-game-center .match3-board .match3-cell.sg-dragging {
+    outline: 2px solid var(--sg-tone);
+    transform: scale(1.08);
+    z-index: 1;
+}
+#st-mini-game-center .stgc-game-panel:is([data-game='snake'], [data-game='pairs']) {
+    width: min(100%, 504px);
+}
+#st-mini-game-center .sg-orchard-stats {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    margin-bottom: 10px;
+}
+#st-mini-game-center :is(.sg-snake, .sg-pairs, .sg-snake-pad, .sg-orchard-actions) {
+    width: min(100%, 455px, max(205px, calc(100dvh - 290px)));
+    margin-inline: auto;
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+#st-mini-game-center .sg-snake {
+    display: block;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 13px;
+    border: 4px solid #699b7b;
+    touch-action: none;
+}
+#st-mini-game-center :is(.sg-snake-pad, .sg-orchard-actions) {
+    display: flex;
+    gap: 7px;
+    margin-top: 10px;
+}
+#st-mini-game-center :is(.sg-snake-pad, .sg-orchard-actions) button.stgc-btn {
+    flex: 1;
+    padding: 5px 2px;
+    min-height: 38px;
+    touch-action: manipulation;
+}
+#st-mini-game-center .sg-snake-pad button.stgc-btn {
+    font-size: 23px !important;
+    line-height: 1;
+    min-height: 44px;
+}
+#st-mini-game-center .sg-pairs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(5px, 1.8vw, 10px);
+}
+#st-mini-game-center .sg-pairs button.sg-pair {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 9%;
+    margin: 0;
+    border-radius: 19%;
+    border: 2px solid #7561ba;
+    background: linear-gradient(145deg, #b199ee, #7961c9);
+    box-shadow: inset 0 0 0 3px #ffffff38, 0 2px 0 #5a4a97;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform .14s ease;
+}
+#st-mini-game-center .sg-pairs button.sg-pair.is-face {
+    background: #fff6dd;
+    border-color: #efbe72;
+    box-shadow: none;
+    transform: scale(.96);
+}
+#st-mini-game-center .sg-pairs button.sg-pair.is-found {
+    background: #d9f4df;
+    border-color: #7cc799;
+    opacity: 1;
+    cursor: default;
+}
+#st-mini-game-center .sg-pair.is-found::after {
+    content: '✓';
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    background: #217254;
+    color: white;
+    width: 1.35em;
+    line-height: 1.35;
+    border-radius: 50%;
+}
+@media (max-width: 480px) {
+    #st-mini-game-center .match3-game-body .match3-tools { gap: 4px; }
+    #st-mini-game-center .match3-game-body .match3-tool-btn {
+        min-width: 0;
+        padding: 4px 1px;
+        gap: 3px;
+        font-size: 12px !important;
+    }
+    #st-mini-game-center .match3-tool-btn i { display: none; }
+    #st-mini-game-center .match3-game-body .stgc-status-text {
+        flex: 1 1 90px;
+        min-width: 0;
+        font-size: 13px !important;
+    }
+    #st-mini-game-center .match3-game-body .stgc-status-row :is(select, button) {
+        width: auto;
+        min-width: 0;
+        padding-inline: 5px;
+        font-size: 13px !important;
+    }
+    #st-mini-game-center .match3-game-body .match3-goals { padding: 5px 8px; }
+    #st-mini-game-center .match3-game-body .match3-board { margin-block: 6px; }
+}

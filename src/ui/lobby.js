@@ -14,7 +14,7 @@ function createLobby() {
         ? drafts.has(last.key)
             ? '仅本页暂存'
             : '上次游玩 · ' + stamp(recent.at)
-        : 'SILLY GAME  /  20';
+        : 'SILLY GAME  /  ' + library.length;
     hero.innerHTML =
         '<span class="sg-caption">' +
         strap +

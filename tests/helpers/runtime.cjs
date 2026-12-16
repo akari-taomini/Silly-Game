@@ -55,6 +55,7 @@ window.test = {state, openCenter: async () => {openCenter(); await Promise.resol
  newGomoku, renderGomoku, saveGomoku, loadGomoku, gomokuPlace,
  renderCake, saveCakeProgress, loadCakeProgress, cakeLoad,
  tetrisNew, tetrisLock, tetrisCheckWin, renderTetris,
+ snakeStep,
  newGo, renderGo, goPass, goMove, goUndo, goFinish,
  ddzDeal, ddzApplyMove, chessNew, chessApplyMove, farmIsUnlocked,
  saveSpider, loadSpider, spiderAudit, chessLoad, xqLoad,

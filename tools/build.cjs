@@ -22,6 +22,7 @@ const modules = [
     ...games,
     'core/catalog',
     'core/session',
+    'ui/swipe',
     'ui/art',
     'ui/sprites',
     'ui/orchard',

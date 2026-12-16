@@ -197,6 +197,18 @@ function artIcon(id) {
         case 'doudizhu':
             art = cards + path('M35 44l-9-15 14-8 8 14Z', pink);
             break;
+        case 'snake':
+            art =
+                path('M7 48Q7 39 15 39H32Q36 39 36 35V25H49V39Q49 53 33 53H15Q7 53 7 48Z', mint) +
+                box(24, 7, 33, 24, mint, 12) + dot(34, 17, 2) + dot(47, 17, 2) +
+                path('M37 23Q41 27 45 23M13 14L16 20M16 17Q16 8 23 9Q24 16 16 17', gold) +
+                dot(14, 25, 8, pink);
+            break;
+        case 'pairs':
+            art = path('M5 16L34 8L44 46L15 54Z', lilac) + box(24, 13, 34, 43, paper) +
+                path('M41 31Q37 22 48 20Q49 28 41 28', mint) +
+                path('M41 31C26 24 30 51 41 46C52 51 56 24 41 31Z', pink);
+            break;
         case 'match3':
             art =
                 path('M20 25L5 20l4 19 11-3M43 25l14-7-2 22-12-4Z', mint) +

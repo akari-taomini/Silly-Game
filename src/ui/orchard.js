@@ -168,6 +168,15 @@ function seedArt(id, stage = 'ripe') {
         case 'apricot':
             art = stem + berry(32, 37, '#ffb655', 22) + line('M34 17Q44 34 34 54', '#db8040') + glint;
             break;
+        case 'pear':
+            art = stem + fruit('M22 24C23 12 41 12 42 24C44 34 55 34 53 47C50 63 14 63 11 47C9 34 20 34 22 24Z', '#cbe471') +
+                line('M19 43L23 37', '#fffbd2', 4) + dots([[36, 46], [42, 42], [40, 50]], '#88a341', 1.5);
+            break;
+        case 'lemon':
+            art = herb('M42 16Q18 21 16 5Q36 2 42 16Z') +
+                fruit('M8 46Q7 16 42 15Q57 6 55 22Q64 52 24 55Q5 64 8 46Z', '#ffdc54') + glint +
+                dots([[41, 40], [46, 35], [44, 45]], '#dd9922', 1.7);
+            break;
         case 'apple':
             art = stem + fruit('M32 20Q8 9 9 34Q16 64 33 54Q48 65 56 34Q57 9 32 20Z', rose) + glint;
             break;

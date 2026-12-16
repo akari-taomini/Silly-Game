@@ -572,6 +572,7 @@ function match3SwapSpecialCombo(g, a, b) {
     const cells = [...clearSet].map((key) => key.split(',').map(Number));
     match3CollectAndClear(g, cells);
     g.score += cells.length * cells.length * 5 + 120;
+    g.moves++;
     match3Collapse(g.board, g.level);
     match3Resolve(g);
     return true;
@@ -673,14 +674,10 @@ function renderMatch3(body) {
     const levelSelect = el('select', { class: 'stgc-select match3-level-select', 'aria-label': '选择三消关卡' });
     const toolHint = el('span', { class: 'match3-tool-hint' });
     const reset = el('button', { class: 'stgc-btn', type: 'button', text: '重开本关' });
-    const nextLevel = el('button', { class: 'stgc-btn match3-next-level', type: 'button', text: '下一关' });
-    nextLevel.hidden = true;
     top.append(info, levelSelect, reset);
 
     const goals = el('div', { class: 'match3-goals' });
     const board = el('div', { class: 'match3-board', role: 'grid', 'aria-label': '三消棋盘' });
-    const result = el('div', { class: 'match3-result' });
-    result.append(nextLevel);
     const winOverlay = el('div', { class: 'match3-win-overlay', 'aria-hidden': 'true' });
     const winPanel = el('div', { class: 'match3-win-panel' });
     const winTitle = el('div', { class: 'match3-win-title', text: '恭喜通关！' });
@@ -710,7 +707,6 @@ function renderMatch3(body) {
         tools,
         toolHint,
         board,
-        result,
         el('div', {
             class: 'stgc-game-hint',
             text: '交换相邻软糖：3 个消除；4 个生成横/竖线软糖；T/L 形生成 3×3 炸弹糖；5 个生成彩虹糖。特殊糖互相组合会触发更强的清除。',
@@ -792,7 +788,7 @@ function renderMatch3(body) {
         goals.innerHTML = `<span class="match3-goal-title">本关目标</span><span class="match3-goal-text">${match3GoalText(g)}</span>`;
         toolHint.textContent = g.tool
             ? `正在使用「${toolDefs.find((x) => x[0] === g.tool)?.[1]}」：点击一个软糖`
-            : '点击道具后再操作，洗牌与加步无需选格';
+            : g.notice || '滑动一颗软糖，或依次点选两颗相邻软糖';
         Object.entries(toolButtons).forEach(([id, b]) => {
             b.classList.toggle('active', g.tool === id);
             b.disabled = g.over || g.tools[id] <= 0;
@@ -822,11 +818,7 @@ function renderMatch3(body) {
                 } else cell.disabled = true;
                 board.append(cell);
             }
-        result.innerHTML = '';
-        const message = document.createElement('span');
-        message.textContent =
-            g.notice || (g.over && !g.won ? '本关没有完成目标，可以重开本关' : '选择两个相邻软糖交换');
-        result.append(message);
+        if (g.over && !g.won) toolHint.textContent = '本关没有完成目标，可以重开本关';
         g.notice = '';
         // 通关时使用覆盖整个游戏区域的结果弹窗，下一关入口只放在弹窗中央。
         const won = g.won;
@@ -843,7 +835,6 @@ function renderMatch3(body) {
             winScore.textContent = '';
             winNext.disabled = true;
         }
-        nextLevel.hidden = true;
     }
     function select(r, c) {
         const g = state.match3;
@@ -871,18 +862,29 @@ function renderMatch3(body) {
             draw();
             return;
         }
+        swap(a, r, c, false);
+    }
+    bindGameSwipe(board, (target) => target.closest('.match3-cell'), (cell, dx, dy) => {
+        const g = state.match3;
+        const i = Array.prototype.indexOf.call(board.children, cell);
+        if (i < 0 || g.over || g.tool) return;
+        const a = { r: Math.floor(i / MATCH3_SIZE), c: i % MATCH3_SIZE };
+        if (!g.board[a.r + dy]?.[a.c + dx]) return;
+        swap(a, a.r + dy, a.c + dx, true);
+    });
+    function swap(a, r, c, swiped) {
+        const g = state.match3;
         const first = g.board[a.r][a.c],
             second = g.board[r][c];
         if (first?.ice || first?.vine || second?.ice || second?.vine) {
-            g.selected = { r, c };
+            g.selected = swiped ? null : { r, c };
+            if (swiped) g.notice = '先消除冰块或藤蔓才能移动';
             draw();
             return;
         }
         if (first?.special || second?.special) {
             if (match3SwapSpecialCombo(g, a, { r, c })) {
-                g.moves++;
                 g.selected = null;
-                match3FinishCheck(g);
                 match3Save(g);
                 draw();
                 return;
@@ -891,7 +893,8 @@ function renderMatch3(body) {
         const next = match3Clone(g.board);
         [next[a.r][a.c], next[r][c]] = [next[r][c], next[a.r][a.c]];
         if (!match3FindMatches(next).length) {
-            g.selected = { r, c };
+            g.selected = swiped ? null : { r, c };
+            if (swiped) g.notice = '没有连成三颗，未扣步数';
             draw();
             return;
         }
@@ -920,7 +923,6 @@ function renderMatch3(body) {
         draw();
     };
     winNext.addEventListener('click', goNextLevel);
-    nextLevel.addEventListener('click', goNextLevel);
     levelSelect.addEventListener('change', () => {
         const id = Number(levelSelect.value);
         const g = state.match3;

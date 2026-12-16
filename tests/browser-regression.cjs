@@ -47,6 +47,8 @@ const games = [
     ['uno', 'message', '保存检查'],
     ['doudizhu', 'message', '保存检查'],
     ['match3', 'score', 123],
+    ['snake', 'speed', 2],
+    ['pairs', 'moves', 12],
 ];
 (async () => {
     const url = 'http://silly-game.test/';
@@ -643,6 +645,8 @@ const games = [
             starPop: '.sg-pop',
             linkMatch: '.sg-link',
             match3: '.sg-gummy',
+            snake: 'canvas.sg-snake',
+            pairs: '.sg-sprout',
             shikaku: '.sg-number',
             spider: '.sg-back',
             uno: '.sg-orbit',
@@ -664,6 +668,103 @@ const games = [
                 assert.ok(await page.locator('.sg-stone').first().isVisible(), id);
             }
         }
+    });
+    async function swipe(locator, dx, dy, cancel = false) {
+        const session = await context.newCDPSession(page);
+        const box = await locator.boundingBox();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await send('touchStart', [{ x, y }]);
+        await page.waitForTimeout(60);
+        await send('touchMove', [{ x: x + dx, y: y + dy }]);
+        await page.waitForTimeout(90);
+        await send(cancel ? 'touchCancel' : 'touchEnd', []);
+        await session.detach();
+    }
+    await test('Swipe and tap swap the same candies once, with no follow-up click', async () => {
+        await fresh('match3');
+        await page.evaluate(() => {
+            const g = test.state.match3;
+            // One horizontal match after moving the centre star upward.
+            const types = ['star', 'alps', 'bear', 'heart', 'ring', 'jelly'];
+            g.board.forEach((row, r) => row.forEach((t, c) => t.type = types[(r + c) % 6]));
+            g.board[1][0].type = g.board[1][2].type = g.board[2][1].type = 'star';
+            g.board[2][4].ice = 1;
+            test.closeCenter();
+            test.openCenter();
+        });
+        const cell = (i) => page.locator('.match3-cell').nth(i);
+        const status = () => page.evaluate(() => {
+            const g = test.state.match3;
+            return [g.moves, g.selected, g.tools.hammer];
+        });
+        await swipe(cell(17), 0, -45, true);
+        await swipe(cell(20), 60, 0);
+        await swipe(cell(47), 22, 0);
+        await swipe(cell(44), -40, 0);
+        assert.deepEqual(await status(), [0, null, 3]);
+        await page.locator('.match3-tool-btn').first().tap();
+        await swipe(cell(17), 0, -45);
+        assert.deepEqual(await status(), [0, null, 3]);
+        await page.locator('.match3-tool-btn').first().tap();
+        await cell(60).tap();
+        assert.deepEqual(await status(), [0, { r: 7, c: 4 }, 3]);
+        await swipe(cell(17), 2, -81);
+        assert.deepEqual(await status(), [1, null, 3]);
+        assert.ok(await page.evaluate(() => test.state.match3.score >= 60));
+        await page.evaluate(() => {
+            test.state.match3.board[4][3].special = 'row';
+            test.state.match3.moves = 29;
+        });
+        await cell(35).tap();
+        await cell(36).tap();
+        assert.deepEqual(await status(), [30, null, 3]);
+        assert.ok(await page.evaluate(() => test.state.match3.over));
+    });
+    await test('Snake rejects reversal, steers on touch and pauses for saves and background', async () => {
+        await fresh('snake');
+        await page.getByLabel('向左', { exact: true }).tap();
+        assert.equal(await page.evaluate(() => test.state.snake.started), false);
+        await swipe(page.locator('.sg-snake'), 0, -60);
+        await page.waitForFunction(() => test.state.snake.dir === 3);
+        await page.locator('.sg-save').tap();
+        await page.getByText('返回游戏', { exact: true }).tap();
+        const head = () => page.evaluate(() => test.state.snake.body[0]);
+        const before = await head();
+        await page.waitForTimeout(320);
+        assert.equal(await head(), before);
+        await page.keyboard.press('ArrowLeft');
+        await page.waitForFunction(() => test.state.snake.dir === 2);
+        await page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+            document.dispatchEvent(new Event('visibilitychange'));
+            delete document.visibilityState;
+        });
+        const paused = await head();
+        await page.waitForTimeout(320);
+        assert.equal(await head(), paused);
+        await page.evaluate(() => { test.closeCenter(); test.openCenter(); });
+        assert.equal(await head(), paused);
+        assert.equal(await page.locator('.sg-orchard-actions button').first().textContent(), '继续');
+    });
+    await test('Pairs resume a single flip, close a mismatch safely, and award lemon once', async () => {
+        await fresh('pairs');
+        const deck = await page.evaluate(() => test.state.pairs.deck);
+        const flip = (i) => page.locator('.sg-pair').nth(i).tap();
+        await flip(0);
+        await page.evaluate(() => { test.closeCenter(); test.openCenter(); });
+        assert.equal(await page.locator('.sg-pair.is-face').count(), 1);
+        await flip(deck.findIndex((id) => id !== deck[0]));
+        assert.equal(await page.locator('.sg-pair.is-face').count(), 2);
+        await page.evaluate(() => { test.closeCenter(); test.openCenter(); });
+        assert.equal(await page.locator('.sg-pair.is-face').count(), 0);
+        for (const id of new Set(deck)) {
+            await flip(deck.indexOf(id));
+            await flip(deck.lastIndexOf(id));
+        }
+        assert.equal(await page.locator('.sg-pair.is-found').count(), 16);
+        assert.ok(await page.evaluate(() => test.farmIsUnlocked('lemon')));
+        assert.equal(await page.evaluate(() => test.state.pairs.moves), 9);
     });
     assert.deepEqual(errors, [], 'No uncaught browser errors');
     fs.mkdirSync(path.join(root, 'artifacts'), { recursive: true });

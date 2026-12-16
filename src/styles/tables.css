@@ -393,7 +393,7 @@
     border-radius: 18px;
     background: var(--stgc-surface);
     user-select: none;
-    touch-action: manipulation;
+    touch-action: none;
 }
 #st-mini-game-center .match3-cell {
     aspect-ratio: 1;
@@ -528,7 +528,6 @@
 #st-mini-game-center .match3-tool-btn.active { outline: 2px solid #ae7ae7; outline-offset: -2px; }
 #st-mini-game-center .match3-tool-btn:disabled { opacity: .45; cursor: default; }
 #st-mini-game-center .match3-tool-hint { display: block; text-align: center; color: var(--stgc-muted); font-size: 12px; line-height: 1.5; margin: 8px auto; }
-#st-mini-game-center .match3-result { min-height: 28px; text-align: center; color: var(--stgc-text); line-height: 1.5; }
 #st-mini-game-center .match3-win-overlay {
     position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
     background: #0009; backdrop-filter: blur(4px); border-radius: 14px;
@@ -540,7 +539,6 @@
 #st-mini-game-center .match3-win-stars { font-size: 30px; letter-spacing: .12em; color: #e6b14d; margin-top: 12px; }
 #st-mini-game-center .match3-win-score { margin: 10px 0; color: var(--stgc-muted); }
 #st-mini-game-center .match3-win-next { width: 100%; min-height: 44px; margin-top: 14px; }
-@media (max-width: 480px) { #st-mini-game-center .match3-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { #st-mini-game-center .match3-cell, #st-mini-game-center .match3-candy-art { transition: none; } }
 /* ==================== v1.9.1 角色陪玩 ==================== */
 #st-mini-game-center .stgc-companion-panel {

@@ -22,6 +22,8 @@ const FARM_CROPS = {
     apple: { name: '苹果', seedCost: 17, sell: 86, grow: 380, unlock: 'uno' },
     lotus: { name: '荷花', seedCost: 19, sell: 100, grow: 420, unlock: 'doudizhu' },
     peachblossom: { name: '桃花', seedCost: 18, sell: 92, grow: 400, unlock: 'match3' },
+    pear: { name: '梨子', seedCost: 20, sell: 108, grow: 440, unlock: 'snake' },
+    lemon: { name: '柠檬', seedCost: 21, sell: 116, grow: 460, unlock: 'pairs' },
 };
 const FARM_GAME_NAMES = {
     mines: '扫雷',
@@ -43,6 +45,8 @@ const FARM_GAME_NAMES = {
     uno: 'UNO',
     doudizhu: '斗地主',
     match3: '三消',
+    snake: '贪吃蛇',
+    pairs: '果园翻翻乐',
 };
 
 function loadGameWins() {

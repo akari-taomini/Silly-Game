@@ -23,6 +23,8 @@ const library = [
     game('uno', 'UNO', '纸牌', renderUno, UNO_KEY, unoSave, true),
     game('doudizhu', '斗地主', '纸牌', renderDoudizhu, DOUDIZHU_KEY, ddzSave, true),
     game('match3', '三消', '消除', renderMatch3, MATCH3_KEY, match3Save),
+    game('snake', '贪吃蛇', '街机', renderSnake, SNAKE_KEY, saveSnake),
+    game('pairs', '果园翻翻乐', '益智', renderPairs, PAIRS_KEY, savePairs),
 ];
 const catalog = new Map(library.map((entry) => [entry.id, entry]));
 catalog.set(
