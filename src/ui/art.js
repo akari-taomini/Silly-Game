@@ -222,7 +222,7 @@ function artIcon(id) {
                 dot(32,11,7,pink) + dot(32,53,7,blue) + dot(32,32,6,paper);
             break;
         case 'kitty':
-            art = face + path('M26 17l2 6m5-7v9m6-7-2 5M10 30l5 2m39-2-5 2') + dot(16,40,2,pink) + dot(48,40,2,pink);
+            art = '<g transform="translate(32 39) scale(.45)">' + kittyPortrait('home', true) + '</g>';
             break;
         case 'snake':
             art =
