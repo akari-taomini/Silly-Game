@@ -49,6 +49,13 @@ const games = [
     ['match3', 'score', 123],
     ['snake', 'speed', 2],
     ['pairs', 'moves', 12],
+    ['bricks', 'moves', 8],
+    ['fishing', 'casts', 9],
+    ['pool', 'shots', 6],
+    ['flight', 'rolls', 7],
+    ['reversi', 'moves', 5],
+    ['halma', 'moves', 9],
+    ['kitty', 'bond', 17],
 ];
 (async () => {
     const url = 'http://silly-game.test/';
@@ -651,6 +658,13 @@ const games = [
             spider: '.sg-back',
             uno: '.sg-orbit',
             doudizhu: '.sg-back',
+            bricks: '.sg-playfield canvas',
+            fishing: '.sg-playfield svg',
+            pool: '.sg-playfield canvas',
+            flight: '.sg-playfield svg',
+            reversi: '.sg-playfield button',
+            halma: '.sg-playfield button',
+            kitty: '.sg-playfield svg',
             tetris: 'canvas',
         };
         for (const [id] of games) {
@@ -765,6 +779,137 @@ const games = [
         assert.equal(await page.locator('.sg-pair.is-found').count(), 16);
         assert.ok(await page.evaluate(() => test.farmIsUnlocked('lemon')));
         assert.equal(await page.evaluate(() => test.state.pairs.moves), 9);
+    });
+    const action = (name) => page.getByRole('button', { name, exact: true }).tap();
+    async function reopen() {
+        await page.evaluate(() => { test.closeCenter(); test.openCenter(); });
+    }
+    await test('All seven additions fit the portrait play area and controls on small screens', async () => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await fresh('bricks');
+        for (const [id] of games.slice(-7)) {
+            await page.evaluate((id) => test.openGame(id), id);
+            const fits = await page.evaluate(() => {
+                const panel = document.querySelector('.stgc-game-panel').getBoundingClientRect();
+                const controls = document.querySelector('.sg-controls').getBoundingClientRect();
+                const field = document.querySelector('.sg-playfield').getBoundingClientRect();
+                return field.top >= panel.top && field.bottom <= controls.top && controls.bottom <= panel.bottom;
+            });
+            assert.ok(fits, id);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+    });
+    await test('Brick paddle moves on touch, freezes on close, and the final brick unlocks melon', async () => {
+        await fresh('bricks');
+        await page.locator('.sg-bricks canvas').tap({ position: { x: 72, y: 225 } });
+        assert.ok(await page.evaluate(() => test.state.bricks.paddle < 100));
+        await action('发球');
+        await page.waitForFunction(() => test.state.bricks.y < 290);
+        await reopen();
+        const y = await page.evaluate(() => test.state.bricks.y);
+        await page.waitForTimeout(150);
+        assert.equal(await page.evaluate(() => test.state.bricks.y), y);
+        await page.evaluate(() => {
+            const g = test.state.bricks;
+            g.blocks.fill(0);
+            g.blocks[0] = 1;
+            Object.assign(g, { x: 22, y: 45, vx: 0, vy: -200 });
+        });
+        await action('继续');
+        await page.waitForFunction(() => test.farmIsUnlocked('melon'));
+        assert.equal(await page.evaluate(() => test.state.bricks.over), true);
+    });
+    await test('Pool aim, pause and final pocket unlock plum', async () => {
+        await fresh('pool');
+        await page.locator('.sg-pool canvas').tap({ position: { x: 60, y: 80 } });
+        assert.ok(await page.evaluate(() => test.state.pool.angle < -Math.PI/2));
+        await action('出杆');
+        await page.waitForFunction(() => test.state.pool.balls[0].y < 285);
+        await action('暂停');
+        await reopen();
+        assert.ok(await page.getByText('继续', { exact: true }).isVisible());
+        await page.evaluate(() => {
+            const g = test.state.pool;
+            g.balls.forEach((b,i) => Object.assign(b, { out: i > 1, vx: 0, vy: 0 }));
+            Object.assign(g.balls[1], { x: 26, y: 26 });
+        });
+        await action('继续');
+        await page.waitForFunction(() => test.farmIsUnlocked('plum'));
+    });
+    await test('Fishing preserves a bite and reeling progress, awarding reeds on the third catch', async () => {
+        await fresh('fishing');
+        await action('抛竿');
+        await page.evaluate(() => { test.state.fishing.time = 0; });
+        await page.waitForFunction(() => test.state.fishing.phase === 'bite');
+        await reopen();
+        await action('继续');
+        await action('提竿！');
+        await action('暂停');
+        await page.evaluate(() => {
+            Object.assign(test.state.fishing, { landed: [2,0,0,0,0], fish: 0, pulls: 1, goal: 0.93, time: 1.18 });
+        });
+        await reopen();
+        await action('继续');
+        await action('收线');
+        assert.ok(await page.evaluate(() => test.farmIsUnlocked('reed')));
+        assert.equal(await page.evaluate(() => test.state.fishing.landed[0]), 3);
+    });
+    await test('Reversi flips and resumes the computer turn, then awards olives on a black win', async () => {
+        await fresh('reversi');
+        assert.equal(await page.locator('.sg-reversi .legal').count(), 4);
+        await page.locator('.sg-reversi .legal').first().tap();
+        await reopen();
+        await page.waitForFunction(() => test.state.reversi.moves === 2);
+        await page.evaluate(() => {
+            const g = test.state.reversi;
+            g.side = 1;
+            g.board.fill(1);
+            g.board[0] = 0;
+            g.board[1] = -1;
+        });
+        await reopen();
+        await page.locator('.sg-reversi .legal').tap();
+        assert.ok(await page.evaluate(() => test.farmIsUnlocked('olive')));
+    });
+    await test('Halma saves a selection and recognizes the sixth marble reaching camp', async () => {
+        await fresh('halma');
+        await page.locator('.sg-halma .blue').first().tap();
+        await reopen();
+        await page.locator('.sg-halma .target').first().tap();
+        await page.waitForFunction(() => test.state.halma.moves === 2);
+        await page.evaluate(() => {
+            const g = test.state.halma;
+            g.board.fill(0);
+            g.board.fill(1, 0, 5);
+            g.board[11] = 1;
+            g.board.fill(-1, -6);
+        });
+        await reopen();
+        await page.locator('.sg-halma .sg-playfield button').nth(11).tap();
+        await page.locator('.sg-halma .sg-playfield button').nth(5).tap();
+        assert.ok(await page.evaluate(() => test.farmIsUnlocked('lychee')));
+    });
+    await test('Flight keeps an unspent roll and lands both planes for cotton', async () => {
+        await fresh('flight');
+        await page.evaluate(() => { Object.assign(test.state.flight, { planes: [27,28,1,2], die: 1 }); });
+        await reopen();
+        await action('1 号');
+        assert.ok(await page.evaluate(() => test.farmIsUnlocked('cotton')));
+    });
+    await test('Kitty retains name, scenery, stats and the catnip milestone', async () => {
+        await fresh('kitty');
+        page.once('dialog', (dialog) => dialog.accept('小虎斑'));
+        await action('取名字');
+        for (let i = 0; i < 6; i++) {
+            await page.locator('.sg-cat-scene').tap();
+            await action('打盹');
+        }
+        await action('换窗景');
+        await reopen();
+        assert.deepEqual(await page.evaluate(() => {
+            const g = test.state.kitty;
+            return [g.name, g.bond, g.spot, g.energy, g.naps, test.farmIsUnlocked('catnip')];
+        }), ['小虎斑',12,1,100,6,true]);
     });
     assert.deepEqual(errors, [], 'No uncaught browser errors');
     fs.mkdirSync(path.join(root, 'artifacts'), { recursive: true });

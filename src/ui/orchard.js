@@ -168,6 +168,33 @@ function seedArt(id, stage = 'ripe') {
         case 'apricot':
             art = stem + berry(32, 37, '#ffb655', 22) + line('M34 17Q44 34 34 54', '#db8040') + glint;
             break;
+        case 'melon':
+            art = stem + berry(32,36,'#c4db7f',22) +
+                line('M20 19L48 48M16 30L39 54M42 20L16 45M51 28L27 55', '#fff6c8', 2);
+            break;
+        case 'reed':
+            art = line('M30 58L20 14M35 55L44 19') +
+                herb('M32 58L9 28Q27 35 32 58Q40 34 55 29L37 58Z') +
+                line('M19 9L23 25M46 12L42 28', bark, 9);
+            break;
+        case 'plum':
+            art = stem + berry(32,36,'#9963ad',22) + line('M30 16Q41 31 31 54','#653977') + glint;
+            break;
+        case 'cotton':
+            art = herb('M32 57L7 41L31 43L56 40Z') + berry(19,33,'#fffaf3',14) +
+                berry(44,33,'#fffaf3',14) + berry(32,20,'#fffaf3',14) + berry(32,38,'#fffaf3',13);
+            break;
+        case 'olive':
+            art = stem + turn(20, fruit('M20 29C27 3 59 22 44 46C35 69 9 55 20 29Z','#96b355') + glint);
+            break;
+        case 'lychee':
+            art = stem + berry(20,32,rose,14) + berry(44,30,'#e55a61',14) +
+                berry(32,45,'#ff8187',14) + dots([[20,35],[26,32],[42,33],[33,46],[38,50]],'#c34056',2);
+            break;
+        case 'catnip':
+            art = line('M33 58L30 15',grass,4) + herb('M32 53Q5 56 6 33Q30 29 32 53M31 39Q56 43 57 20Q33 19 31 39') +
+                line('M31 53L15 41M32 39L49 27',grass,2) + berry(25,17,'#bb91e0',8) + berry(34,11,'#ceaceb',7);
+            break;
         case 'pear':
             art = stem + fruit('M22 24C23 12 41 12 42 24C44 34 55 34 53 47C50 63 14 63 11 47C9 34 20 34 22 24Z', '#cbe471') +
                 line('M19 43L23 37', '#fffbd2', 4) + dots([[36, 46], [42, 42], [40, 50]], '#88a341', 1.5);

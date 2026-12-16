@@ -19,6 +19,7 @@ const modules = [
     'companion/service',
     'companion/board',
     'companion/settings',
+    'core/pocket',
     ...games,
     'core/catalog',
     'core/session',
@@ -56,7 +57,7 @@ asset('index.js', code);
 asset(
     'style.css',
     banner +
-        ['base', 'tables', 'companion', 'theme', 'arcade', 'pieces']
+        ['base', 'tables', 'companion', 'theme', 'arcade', 'pieces', 'pocket']
             .map((n) => '/* ' + n + ' */\n' + read('src/styles/' + n + '.css').trimEnd())
             .join('\n\n') +
         '\n',

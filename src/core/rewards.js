@@ -24,6 +24,13 @@ const FARM_CROPS = {
     peachblossom: { name: '桃花', seedCost: 18, sell: 92, grow: 400, unlock: 'match3' },
     pear: { name: '梨子', seedCost: 20, sell: 108, grow: 440, unlock: 'snake' },
     lemon: { name: '柠檬', seedCost: 21, sell: 116, grow: 460, unlock: 'pairs' },
+    melon: { name: '哈密瓜', seedCost: 22, sell: 124, grow: 480, unlock: 'bricks' },
+    reed: { name: '芦苇', goal: '累计钓起 3 条鱼', seedCost: 23, sell: 132, grow: 500, unlock: 'fishing' },
+    plum: { name: '李子', seedCost: 24, sell: 140, grow: 520, unlock: 'pool' },
+    cotton: { name: '棉花', seedCost: 25, sell: 148, grow: 540, unlock: 'flight' },
+    olive: { name: '橄榄', seedCost: 26, sell: 156, grow: 560, unlock: 'reversi' },
+    lychee: { name: '荔枝', seedCost: 27, sell: 164, grow: 580, unlock: 'halma' },
+    catnip: { name: '猫薄荷', goal: '养猫亲密度达 12', seedCost: 28, sell: 172, grow: 600, unlock: 'kitty' },
 };
 const FARM_GAME_NAMES = {
     mines: '扫雷',
@@ -47,6 +54,13 @@ const FARM_GAME_NAMES = {
     match3: '三消',
     snake: '贪吃蛇',
     pairs: '果园翻翻乐',
+    bricks: '打砖块',
+    fishing: '钓鱼',
+    pool: '台球',
+    flight: '飞行棋',
+    reversi: '黑白棋',
+    halma: '跳棋',
+    kitty: '养猫',
 };
 
 function loadGameWins() {
@@ -74,7 +88,7 @@ function recordGameWin(gameId) {
     saveGameWins(wins);
     const crop = Object.entries(FARM_CROPS).find(([, data]) => data.unlock === gameId)?.[1];
     if (crop) {
-        notify(`你赢下了${FARM_GAME_NAMES[gameId]}，解锁新作物：${crop.name}`, 'Silly Farm');
+        notify(`${FARM_GAME_NAMES[gameId]}达标，解锁新作物：${crop.name}`, 'Silly Farm');
         // 如果农场当前正开着，立即刷新种子栏，不需要退出再进入。
         refreshFarmSeedRow?.();
     }

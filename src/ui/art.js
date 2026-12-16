@@ -197,6 +197,33 @@ function artIcon(id) {
         case 'doudizhu':
             art = cards + path('M35 44l-9-15 14-8 8 14Z', pink);
             break;
+        case 'bricks':
+            art = [pink, gold, mint].map((c, i) => [6,24,42].map((x) => box(x,8+i*11,16,9,c,2)).join('')).join('') +
+                dot(39,46,5,paper) + box(11,53,31,6,lilac,3);
+            break;
+        case 'fishing':
+            art = path('M5 31Q22 5 44 25L57 14L55 46L44 37Q22 57 5 31Z', blue) +
+                dot(16,28,2) + path('M25 32l10-5v11Z', paper) + path('M10 53q6-5 12 0t12 0t12 0');
+            break;
+        case 'pool':
+            art = dot(21,38,16,mint) + dot(42,37,16,pink) + dot(32,20,16,plum) +
+                dot(32,20,11,paper) + label('8',26,16);
+            break;
+        case 'flight':
+            art = path('M8 34L28 25L15 9L22 6L42 19Q58 10 58 20L45 30L45 54L38 58L32 37L18 42L13 51L8 49L9 40L4 35Z', blue) +
+                path('M23 54l4-5m-20 7 3-2') + dot(39,25,3,paper);
+            break;
+        case 'reversi':
+            art = box(6,6,52,52,mint,8) + path('M6 32H58M32 6V58') +
+                dot(19,19,9,paper) + dot(45,45,9,paper) + dot(19,45,9) + dot(45,19,9);
+            break;
+        case 'halma':
+            art = path('M32 5L58 49H6ZM6 17H58L32 60Z', gold) +
+                dot(32,11,7,pink) + dot(32,53,7,blue) + dot(32,32,6,paper);
+            break;
+        case 'kitty':
+            art = face + path('M26 17l2 6m5-7v9m6-7-2 5M10 30l5 2m39-2-5 2') + dot(16,40,2,pink) + dot(48,40,2,pink);
+            break;
         case 'snake':
             art =
                 path('M7 48Q7 39 15 39H32Q36 39 36 35V25H49V39Q49 53 33 53H15Q7 53 7 48Z', mint) +

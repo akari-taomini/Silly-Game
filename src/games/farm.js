@@ -61,7 +61,7 @@ function renderFarm(body) {
             });
             button.innerHTML = unlocked
                 ? `<span class="farm-seed-visual farm-crop-${id}" aria-hidden="true">${seedArt(id)}</span><span class="farm-seed-name">${crop.name}</span><span class="farm-seed-price">种子 ${crop.seedCost} · 收获 +${crop.sell}</span>`
-                : `<span class="farm-seed-lock" aria-hidden="true">${svgTiny('lock')}</span><span class="farm-seed-name">${crop.name}</span><span class="farm-seed-price">赢下${FARM_GAME_NAMES[crop.unlock] || '小游戏'}</span>`;
+                : `<span class="farm-seed-lock" aria-hidden="true">${svgTiny('lock')}</span><span class="farm-seed-name">${crop.name}</span><span class="farm-seed-price">${crop.goal || '赢下' + (FARM_GAME_NAMES[crop.unlock] || '小游戏')}</span>`;
             button.disabled = !unlocked;
             button.addEventListener('click', () => {
                 state.farm.selectedCrop = id;

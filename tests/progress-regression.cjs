@@ -13,6 +13,13 @@ const games=[
     ['chess','difficulty','easy'],['xiangqi','difficulty','easy'],['uno','message','存档检查'],
     ['doudizhu','message','存档检查'],['match3','score',123],
     ['snake','speed',2],['pairs','moves',12],
+    ['bricks','moves',8],
+    ['fishing','casts',9],
+    ['pool','shots',6],
+    ['flight','rolls',7],
+    ['reversi','moves',5],
+    ['halma','moves',9],
+    ['kitty','bond',17],
 ];
 async function open(id){const r=createRuntime();await r.api.openCenter();await r.api.openGame(id);return r;}
 const plain=value=>JSON.parse(JSON.stringify(value));

@@ -25,6 +25,13 @@ const library = [
     game('match3', '三消', '消除', renderMatch3, MATCH3_KEY, match3Save),
     game('snake', '贪吃蛇', '街机', renderSnake, SNAKE_KEY, saveSnake),
     game('pairs', '果园翻翻乐', '益智', renderPairs, PAIRS_KEY, savePairs),
+    pocketEntry('bricks', '打砖块', '街机', renderBricks),
+    pocketEntry('fishing', '钓鱼', '街机', renderFishing),
+    pocketEntry('pool', '台球', '街机', renderPool),
+    pocketEntry('flight', '飞行棋', '棋类', renderFlight),
+    pocketEntry('reversi', '黑白棋', '棋类', renderReversi),
+    pocketEntry('halma', '跳棋', '棋类', renderHalma),
+    pocketEntry('kitty', '养猫', '经营', renderKitty),
 ];
 const catalog = new Map(library.map((entry) => [entry.id, entry]));
 catalog.set(

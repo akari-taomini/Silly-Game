@@ -28,6 +28,13 @@ const state = {
     match3: null,
     snake: null,
     pairs: null,
+    bricks: null,
+    fishing: null,
+    pool: null,
+    flight: null,
+    reversi: null,
+    halma: null,
+    kitty: null,
     unoSession: 0,
     unoTimer: null,
     unoPenaltyTimer: null,
@@ -43,7 +50,7 @@ const state = {
 const EXTENSION_SETTINGS_KEY = 'silly-game';
 const DEFAULT_EXTENSION_FOLDER = 'st-game-center';
 const LOADED_SCRIPT_URL = document.currentScript?.src || '';
-const CURRENT_VERSION = '2.5.0';
+const CURRENT_VERSION = '2.6.0';
 const DEFAULT_EXTENSION_SETTINGS = Object.freeze({
     launcherEnabled: true,
     checkOnStartup: true,
