@@ -1,5 +1,49 @@
 # Silly Game
 
+## English overview
+
+Silly Game is a mini-game extension for SillyTavern, currently at **v2.6.1**, with **29 playable games**, optional AI-powered character companions, local gameplay, saved progress, and compatibility support for Tauri Tavern.
+
+### Features
+
+- Card and board games, puzzles, arcade games, a small farm, and a virtual cat.
+- Optional AI character companions in supported card and board games, with up to three characters selected from character profiles or world-book entries. Character actions are validated against the game rules.
+- Local AI and single-player gameplay without calls to the companion API.
+- Mobile-friendly controls, light and dark themes, customizable names and avatars, and a draggable floating launcher.
+- Automatic and manual saves stored in the current browser or WebView.
+
+### Installation
+
+1. In SillyTavern, open **Extensions → Install extension**.
+2. Enter `https://github.com/akari-taomini/Silly-Game.git` and install.
+3. Refresh SillyTavern and open the floating launcher, or press `Alt+G`.
+
+Existing users can update through the extension manager. No build step is required for installation.
+
+### Community and maintenance
+
+The project is maintained in response to feedback from the SillyTavern community, including gameplay reports, feature requests, and usability suggestions such as sound effects and improved color differentiation.
+
+Community snapshot, December 27, 2026:
+
+- GitHub Traffic: **91 clones and 68 unique cloners** over the preceding 14 days.
+- Discord community release thread: **120 flower reactions**.
+- Documented community feedback from September through November 2026.
+
+These figures are a historical snapshot of repository activity and community engagement, not a count of active users or verified installations.
+
+Bug reports and feature suggestions are welcome through [GitHub Issues](https://github.com/akari-taomini/Silly-Game/issues).
+
+### Development and license
+
+Development requires Node.js 18 or later. Use `npm run build` to regenerate the entry point after editing `src/`, and `npm test` to run the tests. See the [development documentation](docs/development.md), [game rules](docs/game-rules.md), and [changelog](docs/CHANGELOG.md) for more information.
+
+The repository includes the [GNU Affero General Public License v3.0](LICENSE).
+
+---
+
+## 中文说明
+
 SillyTavern 小游戏扩展，当前版本 **v2.6.1**，包含 **29 个可玩项目**与角色陪玩功能，提供 Tauri Tavern 兼容支持。
 
 <p>
